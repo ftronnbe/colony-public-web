@@ -6,6 +6,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { decodeClip } from './clipcodec.mjs';
+import { lowest, makeRig, measureGround } from './tonakit.mjs';
 
 const DEG = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
 let R = null, RW = 0, RH = 0, paused = false, raf = 0, last = 0, ENV = null;
@@ -64,7 +66,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) kick
 function makeView(canvas, opts, draw) {
   const r = renderer();                       // throws when WebGL is unavailable: the caller keeps its fallback
   const ctx = canvas.getContext('2d');
-  const v = { canvas, ready: false, visible: true, dirty: true, busy: false, always: false, still: false, w: 0, h: 0, onsize: null };
+  const v = { canvas, ready: false, visible: false, dirty: true, busy: false, always: false, still: false, w: 0, h: 0, onsize: null };
   v.size = () => {
     const cw = canvas.clientWidth, ch = canvas.clientHeight; if (!cw || !ch) return false;
     const dpr = Math.min(devicePixelRatio || 1, opts.dpr || 2);
@@ -106,78 +108,77 @@ function studio(scene, half, sky = 1.0, day = 1.5) {
 // =====================================================================================================
 // Tona
 // =====================================================================================================
-const MODEL = 'assets/models/', LIMIT_YAW = 55 * DEG, LIMIT_PITCH = 25 * DEG;
+const MODEL = 'assets/models/', LIMIT_YAW = 55 * DEG, LIMIT_PITCH = 25 * DEG, LIMIT_TOTAL = 70 * DEG;
 let basePromise, catalogPromise, rig = null;
 const clipCache = {}, groundCache = {};
 const loader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const loadBase = () => basePromise || (basePromise = new Promise((res, rej) => loader().load(MODEL + 'tona.glb', res, undefined, rej)));
-const loadCatalog = () => catalogPromise || (catalogPromise = fetch(MODEL + 'clips.json').then((r) => r.json()).catch(() => ({ clips: {} })));
-// Extra clips live in their own small files and are fetched the first time something asks for them.
+const loadCatalog = () => catalogPromise || (catalogPromise = fetch(MODEL + 'clips.json').then((r) => { if (!r.ok) throw new Error('clips.json ' + r.status); return r.json(); }).catch(() => ({ clips: {} })));
+// Extra clips live in their own small files (tools/clipcodec.mjs) and are fetched the first time something asks
+// for them. A fetch that fails is forgotten, so the next request tries again.
 function loadClip(name, cat) {
   if (clipCache[name]) return clipCache[name];
   const info = cat.clips[name];
-  if (!info || !info.file) return (clipCache[name] = Promise.reject(new Error('no clip ' + name)));
-  return (clipCache[name] = new Promise((res, rej) => loader().load(MODEL + info.file, (g) => { const c = g.animations[0]; if (!c) return rej(new Error('empty clip')); c.name = name; res(c); }, undefined, rej)));
+  if (!info || !info.file) return Promise.reject(new Error('no clip ' + name));
+  const get = () => fetch(MODEL + info.file).then((r) => { if (!r.ok) throw new Error(info.file + ' ' + r.status); return r.arrayBuffer(); });
+  const p = get().catch(() => new Promise((res) => setTimeout(res, 600)).then(get)).then((buf) => MeshoptDecoder.ready.then(() => {      // one more try on a bad line
+    const d = decodeClip(MeshoptDecoder, buf, cat.bones || []);
+    return new THREE.AnimationClip(name, d.duration, d.tracks.map((t) => (t.path === 'quaternion' ? new THREE.QuaternionKeyframeTrack(t.bone + '.quaternion', d.times, t.values) : new THREE.VectorKeyframeTrack(t.bone + '.position', d.times, t.values))));
+  }));
+  clipCache[name] = p; p.catch(() => { if (clipCache[name] === p) delete clipCache[name]; });
+  return p;
 }
 
-// The lowest point of the posed, skinned body (feet when standing, seat when sitting, back when lying).
-const _p = new THREE.Vector3();
-function lowest(root, box) {
-  root.updateMatrixWorld(true);
-  let lo = Infinity;
-  root.traverse((o) => {
-    if (!o.isSkinnedMesh) return; o.skeleton.update();
-    const n = o.geometry.attributes.position.count;
-    for (let i = 0; i < n; i += 2) { o.getVertexPosition(i, _p).applyMatrix4(o.matrixWorld); if (_p.y < lo) lo = _p.y; if (box) box.expandByPoint(_p); }
-  });
-  return lo;
-}
 // Grounding: for every clip, how far the lowest body point is from the floor the feet stand on, sampled along
-// the clip, as a fraction of the standing height. Measured on a private copy of the model so nothing on screen
-// is disturbed; clips.json may carry the same numbers ready-made (same format), which skips the measuring.
+// the clip, as a fraction of the standing height. clips.json carries the numbers ready-made (tools/split_model.mjs
+// measures them with the same code); a clip without them is measured here, on a private copy of the model.
 function groundOf(name, clip, gltf, cat) {
   if (groundCache[name]) return groundCache[name];
-  const known = cat.clips[name] && cat.clips[name].ground;
+  const info = cat.clips[name] || {}, known = info.ground;
   if (known && Array.isArray(known.curve) && known.curve.length) return (groundCache[name] = known);
-  if (!rig) {
-    const m = cloneSkinned(gltf.scene), mixer = new THREE.AnimationMixer(m), idle = gltf.animations.find((c) => c.name === 'idle') || gltf.animations[0];
-    const a = mixer.clipAction(idle); a.play(); let floor = Infinity; const box = new THREE.Box3();
-    for (let i = 0; i < 8; i++) { a.time = (idle.duration * i) / 8; mixer.update(0); floor = Math.min(floor, lowest(m, i ? null : box)); }
-    a.stop(); mixer.uncacheAction(idle);
-    rig = { m, mixer, floor, height: box.max.y - floor, L: m.getObjectByName('LeftArm'), R: m.getObjectByName('RightArm') };
-  }
-  // which way the body faces, from the line between the shoulders (0 = straight at the viewer)
-  const A = new THREE.Vector3(), B = new THREE.Vector3(), yaws = [];
-  const heading = () => { if (!rig.L || !rig.R) return; rig.L.getWorldPosition(A); rig.R.getWorldPosition(B); A.sub(B); yaws.push(Math.atan2(-A.z, A.x)); };
-  const a = rig.mixer.clipAction(clip); a.play();
-  const n = clamp(Math.round(clip.duration * 12), 8, 72), curve = [];
-  for (let i = 0; i <= n; i++) { a.time = Math.min(clip.duration * (i / n), clip.duration - 1e-4); rig.mixer.update(0); curve.push(+((lowest(rig.m) - rig.floor) / rig.height).toFixed(4)); heading(); }
-  a.stop(); rig.mixer.uncacheAction(clip);
-  // the clip's own average heading (circular mean), so that the view can turn it to face where it should
-  const face = yaws.length ? Math.atan2(yaws.reduce((q, y) => q + Math.sin(y), 0), yaws.reduce((q, y) => q + Math.cos(y), 0)) : 0;
-  return (groundCache[name] = { step: +(clip.duration / n).toFixed(4), min: Math.min(...curve), end: curve[n], face: +face.toFixed(3), curve });
+  if (!rig) rig = makeRig(cloneSkinned(gltf.scene), gltf.animations.find((c) => c.name === 'idle') || gltf.animations[0]);
+  const g = measureGround(rig, clip, !!info.turn); delete g.turned;
+  return (groundCache[name] = g);
 }
 // How far to raise the model at time t of a clip so that it rests on the floor: a clip that never touches the
 // floor is brought down to it; otherwise the body is lifted only while it would sink (a sit), and time in the air
 // (a jump) is left alone.
+function height(g, t) {                       // the clip's own lowest point above the floor at time t
+  if (!g) return 0;
+  const f = clamp(t / g.step, 0, g.curve.length - 1), i = Math.floor(f), j = Math.min(i + 1, g.curve.length - 1);
+  return g.curve[i] + (g.curve[j] - g.curve[i]) * (f - i);
+}
 function lift(g, t) {
   if (!g) return 0;
   if (g.min > 0.004) return -g.min;
-  const f = clamp(t / g.step, 0, g.curve.length - 1), i = Math.floor(f), j = Math.min(i + 1, g.curve.length - 1);
-  const m = g.curve[i] + (g.curve[j] - g.curve[i]) * (f - i);
+  const m = height(g, t);
   return m < 0 ? -m : 0;
 }
 
+let stoneGeo;
 function mount(canvas, opts = {}) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(22, 0.75, 0.1, 60);
   const H = 1.6;                                  // Tona stands 1.6 units tall; the floor (y = 0) is the top of the stone
   const sun = studio(scene, 2.6, 2.1, 2.2);      // Tona's own materials want the brighter light she was made under
   sun.position.set(-2.4, 6, 3.6); sun.shadow.mapSize.set(512, 512);
-  // The stone Tona stands on is part of the scene, so its top and the floor the model is grounded on are one and the same.
-  const stone = new THREE.Mesh(new RoundedBoxGeometry(1.45, 0.4, 1.3, 4, 0.12), stoneMat(opts.stone, 0.72));
-  stone.position.y = -0.2; stone.receiveShadow = true; scene.add(stone);
-  const pivot = new THREE.Group(); scene.add(pivot);
+  // The world: the stones and Tona. Dragging turns the whole of it, like a figurine on a turntable; turning on the
+  // spot (the turn clips, face()) turns only her. The stone she stands on is part of the scene, so its top and the
+  // floor the model is grounded on are one and the same.
+  const world = new THREE.Group(); scene.add(world);
+  const pivot = new THREE.Group(); world.add(pivot);
+  const HX = 0.725, HZ = 0.65, GAP = 0.07, FAR = 3.1;
+  stoneGeo = stoneGeo || new RoundedBoxGeometry(HX * 2, 0.4, HZ * 2, 4, 0.12);
+  const stoneBase = stoneMat(opts.stone, 0.72), stones = [], spare = [];
+  function addStone(x, z, rot, op = 1) {
+    let st = spare.pop();
+    if (!st) { st = { mesh: new THREE.Mesh(stoneGeo, stoneBase.clone()) }; st.mesh.position.y = -0.2; st.mesh.receiveShadow = true; world.add(st.mesh); }
+    Object.assign(st, { x, z, rot, op, opTo: 1 }); st.mesh.visible = true; stones.push(st); return st;
+  }
+  const dropStone = (st) => { st.mesh.visible = false; stones.splice(stones.indexOf(st), 1); spare.push(st); };
+  // how far a stone reaches from its centre along a direction (where the centre line leaves it)
+  const reach = (st, dx, dz) => { const c = Math.cos(st.rot), s = Math.sin(st.rot), lx = Math.abs(dx * c - dz * s), lz = Math.abs(dx * s + dz * c); return Math.min(lx > 1e-6 ? HX / lx : 1e9, lz > 1e-6 ? HZ / lz : 1e9); };
+  addStone(0, 0, 0);
 
   const v = makeView(canvas, opts, draw);
   v.still = true;
@@ -188,56 +189,141 @@ function mount(canvas, opts = {}) {
     const d = Math.max(halfH / t, halfW / (t * camera.aspect)) * 1.02;
     camera.position.set(0, midY + d * 0.19, d * 0.982); camera.lookAt(0, midY, 0); camera.updateProjectionMatrix();
   };
-  const s = { yaw: opts.yaw ?? -0.3, yawTo: null, vel: 0, dragging: false, moved: 0 };
+  // yaw: the turntable (drag, turn()); own: her heading on it (turn clips, face())
+  const s = { yaw: opts.yaw ?? -0.3, yawTo: null, rate: 6, vel: 0, own: 0, dragging: false, moved: 0 };
   // head follow: a target in [-1, 1] (or none), two clamped angles on critically damped springs, a gain per clip
-  const look = { on: false, x: 0, y: 0, yaw: 0, pitch: 0, vy: 0, vp: 0, gain: 1, gainTo: 1 };
-  let m = null, mixer = null, gltf = null, cat = { clips: {} }, current = null, currentName = '', want = '', idleTimer = 0, baseY = 0;
+  const look = { on: false, x: 0, y: 0, yaw: 0, pitch: 0, vy: 0, vp: 0, gain: 1, gainTo: 1, clip: 0, ay: 0 };
+  // walking: she stays where she is and the stones pass under her feet at the speed of her stride
+  const gait = { on: false, k: 0, dx: 0, dz: 1, gone: 0, goal: null, land: null };
+  let m = null, mixer = null, gltf = null, cat = { clips: {} }, current = null, currentName = '', want = '', wantO = null, baseY = 0;
+  let seq = { t: 0, until: Infinity, then: null };
   const actions = {}, bones = [];                 // bones: [{ bone, share, q (as animated) }]
   const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), qR = new THREE.Quaternion(), e = new THREE.Euler();
+  const restHead = new THREE.Quaternion(), upChest = new THREE.Vector3(0, 1, 0);
+  const emit = (type, detail) => canvas.dispatchEvent(new CustomEvent(type, { detail }));
+  const infoOf = (name) => cat.clips[name] || {};
 
   function ensure(name) {
     if (actions[name]) return Promise.resolve(actions[name]);
-    return loadClip(name, cat).then((clip) => { if (!actions[name]) { actions[name] = mixer.clipAction(clip); actions[name]._ground = groundOf(name, clip, gltf, cat); } return actions[name]; });
+    emit('tona-load', { name, state: 'start' });
+    return loadClip(name, cat).then((clip) => {
+      if (!actions[name]) { actions[name] = mixer.clipAction(clip); actions[name]._ground = groundOf(name, clip, gltf, cat); }
+      emit('tona-load', { name, state: 'done' }); return actions[name];
+    }, (err) => { emit('tona-load', { name, state: 'error' }); throw err; });
   }
-  function start(name, a, { loop, fade = 0.3, then, speed = 1, at = 0 }) {
-    const info = cat.clips[name] || {};
-    if (loop === undefined) loop = info.loop !== false;
-    if (then === undefined) then = info.hold ? null : 'idle';
-    if (a === current && loop && a.isRunning()) { a.timeScale = speed; return; }
-    a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = true; a.timeScale = speed; a.time = at;
-    if (current && current !== a) { if (paused) current.stop(); else current.crossFadeTo(a, fade, false); }
-    a.play(); current = a; currentName = name;
+  // One-shots, timed plays and chains all end through here, on the animation's own clock (so a hidden tab or a
+  // paused page never leaves a clip half done). `then`: a clip name, a list of names or { clip, ...options }, or a function.
+  function follow(then) {
+    if (!then) return;
+    if (typeof then === 'function') return then();
+    const list = Array.isArray(then) ? then : [then]; if (!list.length) return play('idle');
+    const o = typeof list[0] === 'string' ? {} : { ...list[0] }, name = typeof list[0] === 'string' ? list[0] : list[0].clip;
+    if (list.length > 1) o.then = list.slice(1);
+    play(name, o);
+  }
+  function start(name, a, o) {
+    const info = infoOf(name), was = infoOf(currentName), speed = o.speed || 1;
+    const loop = o.loop === undefined ? info.loop !== false : o.loop;
+    const then = o.then !== undefined ? o.then : info.then !== undefined ? info.then : info.hold && !o.for ? null : 'idle';
+    const fade = o.fade ?? Math.max(info.fade || 0.3, was.low && !info.low ? 0.6 : 0);      // off the floor takes a little longer
+    const travels = !!info.stride && !o.spot && !paused;
+    if (travels) gaitBegin(info.stride * H, o.from); else { gait.on = false; gait.land = null; }
+    if (a === current && loop && a.isRunning()) a.timeScale = speed;
+    else {
+      a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = true; a.timeScale = speed; a.time = o.at || 0; a._turned = 0;
+      if (current && current !== a) { if (paused) current.stop(); else current.crossFadeTo(a, fade, false); }
+      a.play(); current = a; currentName = name;
+    }
+    const len = a.getClip().duration / speed;
+    seq = { t: 0, speed, then, until: o.for ? o.for : loop ? Infinity : info.turn ? len - 0.02 : then ? len - 0.25 : len, done: o.done };
+    if (travels && o.from) gait.land = () => follow(then);          // walk on to the middle of the stone, then go on
     look.gainTo = info.head ? 0 : 1;           // the head belongs to the clip while it nods, looks around or sits
-    clearTimeout(idleTimer);
-    if (!loop && then) idleTimer = setTimeout(() => play(then), Math.max(0, (a.getClip().duration / speed) * 1000 - 200));
-    canvas.dispatchEvent(new CustomEvent('tona-clip', { detail: name }));
+    emit('tona-clip', name);
     v.touch();
   }
+  function go(name, o) {
+    const info = infoOf(name);
+    if (gait.on && !(info.stride && !o.spot && !paused)) { gait.goal = null; gait.land = () => start(name, actions[name], o); return; }   // finish the step first
+    start(name, actions[name], o);
+  }
   function play(name, o = {}) {
-    if (!mixer) return; want = name;
-    if (actions[name]) return start(name, actions[name], o);
-    ensure(name).then((a) => { if (want === name) start(name, a, o); }).catch(() => {});
+    if (!mixer) return; want = name; wantO = o;
+    if (actions[name]) return go(name, o);
+    ensure(name).then(() => { if (want === name && wantO === o) go(name, o); }).catch(() => {});
   }
   // Hold a clip at one moment (0...1 of its length): a still pose for people who asked for less motion.
   function pose(name, at = 0.5) {
-    if (!mixer) return; want = name;
+    if (!mixer) return; want = name; wantO = null;
     ensure(name).then((a) => {
       if (want !== name) return;
       Object.values(actions).forEach((x) => x.stop());
-      a.reset(); a.play(); a.paused = true; a.time = a.getClip().duration * at; current = a; currentName = name;
-      clearTimeout(idleTimer); look.gainTo = 0;
-      canvas.dispatchEvent(new CustomEvent('tona-clip', { detail: name }));
+      a.reset(); a.play(); a.paused = true; a.time = a.getClip().duration * at; a._turned = 0; current = a; currentName = name;
+      seq = { t: 0, until: Infinity, then: null }; gait.on = false; gait.land = null; look.gainTo = 0;
+      emit('tona-clip', name);
       v.touch();
     }).catch(() => {});
   }
 
-  function follow(dt) {
+  // ---- walking ----
+  function gaitBegin(k, from) {
+    gait.k = k; gait.dx = Math.sin(s.own); gait.dz = Math.cos(s.own); gait.gone = 0; gait.goal = null; gait.land = null;
+    if (!gait.on && from) {
+      // start one stone back: the stone she is on becomes the one she is walking towards
+      const here = under(), next = { rot: s.own }, d = reach(here, gait.dx, gait.dz) + reach(next, gait.dx, gait.dz) + GAP;
+      for (const st of stones) { st.x += gait.dx * d; st.z += gait.dz * d; }
+      addStone(here.x - gait.dx * d, here.z - gait.dz * d, s.own); gait.goal = here;
+    }
+    gait.on = true;
+  }
+  const along = (st) => (st.x - pivot.position.x) * gait.dx + (st.z - pivot.position.z) * gait.dz;
+  function under() { let best = stones[0], bd = 1e9; for (const st of stones) { const d = Math.hypot(st.x - pivot.position.x, st.z - pivot.position.z); if (d < bd && st.opTo > 0) { bd = d; best = st; } } return best; }
+  function walkStep(dt) {
+    const P = pivot.position;
+    let here = under();
+    if (gait.on && dt > 0) {
+      const a = current, w = a ? clamp(a.getEffectiveWeight(), 0, 1) : 0, step = gait.k * (a ? a.timeScale : 1) * w * dt;
+      for (const st of stones) { st.x -= gait.dx * step; st.z -= gait.dz * step; }
+      gait.gone += Math.abs(step);
+      // lay stones ahead and behind, as far as they can be seen
+      let front = stones[0], back = stones[0];
+      for (const st of stones) { if (along(st) > along(front)) front = st; if (along(st) < along(back)) back = st; }
+      for (let n = 0; n < 4 && along(front) < FAR; n++) { const nx = { rot: s.own }, d = reach(front, gait.dx, gait.dz) + reach(nx, gait.dx, gait.dz) + GAP; front = addStone(front.x + gait.dx * d, front.z + gait.dz * d, s.own, 0); }
+      for (let n = 0; n < 4 && along(back) > -FAR; n++) { const nx = { rot: s.own }, d = reach(back, gait.dx, gait.dz) + reach(nx, gait.dx, gait.dz) + GAP; back = addStone(back.x - gait.dx * d, back.z - gait.dz * d, s.own, 0); }
+      for (const st of stones.slice()) if (Math.abs(along(st)) > FAR + 1.6) dropStone(st);
+      here = under();
+      if (gait.land) {
+        // stop only where both feet are well on a stone (or, walking on to a stone, in the middle of it)
+        const u = along(gait.goal || here), ok = gait.goal ? u * Math.sign(gait.k) <= Math.abs(step) + 1e-4 : Math.abs(u) <= reach(here, gait.dx, gait.dz) - 0.3 && gait.gone > 0.05;
+        if (ok) { const f = gait.land; gait.land = null; gait.on = false; gait.goal = null; f(); }
+      }
+    }
+    // everything drifts together (so nothing slides under her feet): while she walks, back to the middle of the
+    // picture; when she stands, until the stone she is on is where the stone always is
+    const k = dt > 0 ? 1 - Math.exp(-dt * 2.4) : gait.on ? 0 : 1, tx = gait.on ? P.x : here.x, tz = gait.on ? P.z : here.z;
+    if (Math.abs(tx) + Math.abs(tz) > 1e-5) { const ox = tx * k, oz = tz * k; P.x -= ox; P.z -= oz; for (const st of stones) { st.x -= ox; st.z -= oz; } }
+    let moving = gait.on;
+    for (const st of stones.slice()) {
+      st.opTo = gait.on ? clamp((FAR - Math.hypot(st.x - P.x, st.z - P.z)) / 0.9, 0, 1) : st === here ? 1 : 0;
+      st.op = dt > 0 ? st.op + (st.opTo - st.op) * Math.min(1, dt * 7) : st.opTo;
+      if (!gait.on && st !== here && st.op < 0.02) { dropStone(st); continue; }
+      if (Math.abs(st.op - st.opTo) > 0.01) moving = true;
+      const mat = st.mesh.material; mat.transparent = st.op < 0.995; mat.opacity = st.op;
+      st.mesh.position.x = st.x; st.mesh.position.z = st.z; st.mesh.rotation.y = st.rot;
+    }
+    const many = stones.length > 1; if (many !== canvas.classList.contains('walking')) canvas.classList.toggle('walking', many);
+    return moving || Math.abs(here.x) + Math.abs(here.z) > 1e-3;
+  }
+
+  function headFollow(dt) {
     // where to look, in the character's own space; nothing here can leave the clamp or wind up
     let ty = 0, tp = 0;
+    // what the clip itself is doing with the head (its turn against the chest, from the rest pose): the follow may
+    // only add what is left of the total limit, so the head never ends up over the shoulder
+    const lo = Math.min(0, -LIMIT_TOTAL - look.clip), hi = Math.max(0, LIMIT_TOTAL - look.clip);
     if (look.on && !paused) {
-      let y = fin(look.x) * LIMIT_YAW - fin(s.yaw);
+      let y = fin(look.x) * LIMIT_YAW - fin(s.yaw) - fin(s.own);
       y = Math.atan2(Math.sin(y), Math.cos(y));                 // shortest way round
-      if (Math.abs(y) < 120 * DEG) { ty = clamp(y, -LIMIT_YAW, LIMIT_YAW); tp = clamp(fin(look.y) * LIMIT_PITCH, -LIMIT_PITCH, LIMIT_PITCH); }
+      if (Math.abs(y) < 120 * DEG) { ty = clamp(clamp(y, -LIMIT_YAW, LIMIT_YAW), lo, hi); tp = clamp(fin(look.y) * LIMIT_PITCH, -LIMIT_PITCH, LIMIT_PITCH); }
     }
     const h = clamp(fin(dt), 0, 0.05), w = 7.5;                  // critically damped, implicit: stable at any step
     if (h > 0) {
@@ -249,40 +335,69 @@ function mount(canvas, opts = {}) {
     if (!Number.isFinite(look.yaw) || !Number.isFinite(look.pitch) || !Number.isFinite(look.vy) || !Number.isFinite(look.vp)) { look.yaw = look.pitch = look.vy = look.vp = 0; }
     look.yaw = clamp(look.yaw, -LIMIT_YAW, LIMIT_YAW); look.pitch = clamp(look.pitch, -LIMIT_PITCH, LIMIT_PITCH);
     look.gain = clamp(fin(look.gain, 0), 0, 1);
+    look.ay = clamp(look.yaw * look.gain, lo - 4 * DEG, hi + 4 * DEG);
+  }
+  // the head's turn against the chest, measured from the rest pose, about the chest's own up (radians, left is positive)
+  function headTurn() {
+    if (bones.length < 2) return 0;
+    qA.copy(bones[0].bone.quaternion).multiply(bones[1].bone.quaternion).multiply(restHead);
+    return fin(2 * Math.atan2(qA.x * upChest.x + qA.y * upChest.y + qA.z * upChest.z, qA.w));
   }
 
   function draw(dt) {
     if (!m) return false;
     dt = clamp(fin(dt), 0, 0.1);              // never a negative, huge or non-finite step, whatever the caller's clock did
+    // 0. what comes next: a one-shot that is over, a timed play that has had its time, a loop that does not close
+    if (dt > 0 && current) {
+      seq.t += dt * Math.abs(current.timeScale) / (seq.speed || 1);      // the clip's own clock: a clip that is held does not run out
+      if (seq.t >= seq.until) {
+        const then = seq.then, done = seq.done, info = infoOf(currentName); seq.until = Infinity; seq.done = null;
+        if (info.turn && !current._turned) { current._turned = info.turn; s.own += info.turn; if (opts.recenter) { s.yawTo = (s.yawTo ?? s.yaw) - info.turn; s.rate = 1.4; } }
+        if (done) done();
+        if (gait.on && then) { gait.goal = null; gait.land = () => follow(then); } else follow(then);
+      } else if (infoOf(currentName).seam && current.loop === THREE.LoopRepeat && current.time >= current.getClip().duration - 0.3) {
+        // a loop whose last frame does not meet its first is cross-faded onto a second copy of itself
+        const key = currentName.endsWith('~') ? currentName.slice(0, -1) : currentName, twin = current === actions[key] ? key + '~' : key;
+        if (!actions[twin]) { actions[twin] = mixer.clipAction(current.getClip().clone()); actions[twin]._ground = current._ground; }
+        const b = actions[twin]; b.reset(); b.setLoop(THREE.LoopRepeat, Infinity); b.timeScale = current.timeScale; b._turned = 0; current.crossFadeTo(b, 0.28, false); b.play(); current = b;
+      }
+      if (api.onTick) api.onTick(dt);
+    }
     // 1. take last frame's head offset off again: the mixer only rewrites a bone when its animated value changed,
     //    so on a held pose (the end of "sit") an offset left on the bone would be added again every frame.
     for (const b of bones) b.bone.quaternion.copy(b.q);
     mixer.update(dt);
     for (const b of bones) b.q.copy(b.bone.quaternion);
+    look.clip = headTurn();
     // 2. grounding: weighted by how much of each clip is playing, so a cross-fade never pops or sinks
-    //    (and, the same way, the clip's own average heading is taken out, so that every clip faces where the view says)
-    let sum = 0, wsum = 0, fs = 0, fc = 0;
-    for (const k in actions) { const a = actions[k]; if (!a.isRunning() && !a.paused) continue; const w = a.getEffectiveWeight(); if (w <= 0) continue; const g = a._ground; sum += w * lift(g, a.time); wsum += w; const f = fin(g && g.face); fs += w * Math.sin(f); fc += w * Math.cos(f); }
+    //    (and, the same way, each clip's own heading is taken out, so that every clip faces where the view says)
+    let sum = 0, wsum = 0, fsum = 0, air = 0, n = 0;
+    for (const k in actions) { const a = actions[k]; if (!a.isRunning() && !a.paused) continue; const w = a.getEffectiveWeight(); if (w <= 0) continue; const g = a._ground, up = lift(g, a.time); n++; sum += w * up; air += w * Math.max(0, height(g, a.time) + up); wsum += w; fsum += w * (fin(g && g.face) + (a._turned || 0)); }
     m.position.y = baseY + (wsum > 0 ? sum / wsum : 0) * H;
-    if (wsum > 0) m.rotation.y = -Math.atan2(fs, fc);
-    // 3. turning
-    if (s.yawTo !== null && !s.dragging) s.yaw += (s.yawTo - s.yaw) * (dt ? Math.min(1, dt * 6) : 1);
+    if (wsum > 0) m.rotation.y = -fsum / wsum;
+    // Half-way between two poses (standing and crouching, sitting and lying) the body is in neither, and the blend
+    // of two heights is not the height of the blend: while a cross-fade lasts, the lowest point of the skin is
+    // measured and put where the two clips, by weight, say it should be (on the stone, or as high as the jump is).
+    if (n > 1 && wsum > 0 && dt > 0) { m.updateMatrixWorld(true); m.position.y += (air / wsum) * H - lowest(m, null, 4); }
+    // 3. turning, walking
+    if (s.yawTo !== null && !s.dragging) { s.yaw += (s.yawTo - s.yaw) * (dt ? Math.min(1, dt * s.rate) : 1); if (Math.abs(s.yawTo - s.yaw) < 1e-3) { s.yaw = s.yawTo; s.yawTo = null; s.rate = 6; } }
     else if (!s.dragging) { s.vel *= 0.92; s.yaw += s.vel; }
-    s.yaw = fin(s.yaw); pivot.rotation.y = s.yaw;
+    s.yaw = fin(s.yaw); s.own = fin(s.own); world.rotation.y = s.yaw; pivot.rotation.y = s.own;
+    const walking = walkStep(dt);
     // 4. the head: a small extra turn on top of the animated pose, in the character's space, shared by neck and head
-    follow(dt);
+    headFollow(dt);
     const g = look.gain;
-    if (bones.length && (Math.abs(look.yaw) > 1e-4 || Math.abs(look.pitch) > 1e-4) && g > 1e-3) {
+    if (bones.length && (Math.abs(look.ay) > 1e-4 || Math.abs(look.pitch) > 1e-4) && g > 1e-3) {
       m.getWorldQuaternion(qR);
       for (const b of bones) {
         b.bone.parent.updateWorldMatrix(true, false); b.bone.parent.getWorldQuaternion(qA);
         qA.premultiply(qB.copy(qR).invert());                    // the parent's orientation, seen from the character
-        e.set(look.pitch * b.share * g, look.yaw * b.share * g, 0, 'YXZ'); qB.setFromEuler(e);
+        e.set(look.pitch * b.share * g, look.ay * b.share, 0, 'YXZ'); qB.setFromEuler(e);
         b.bone.quaternion.premultiply(qA).premultiply(qB).premultiply(qA.invert());
       }
     }
     v.paint(scene, camera);
-    const settling = Math.abs(look.vy) + Math.abs(look.vp) > 1e-3 || Math.abs(s.vel) > 1e-4 || (s.yawTo !== null && Math.abs(s.yawTo - s.yaw) > 1e-3);
+    const settling = Math.abs(look.vy) + Math.abs(look.vp) > 1e-3 || Math.abs(s.vel) > 1e-4 || s.yawTo !== null || walking;
     return !paused || settling;
   }
 
@@ -295,6 +410,11 @@ function mount(canvas, opts = {}) {
       if (o.isBone && o.name === 'Head') bones[1] = { bone: o, share: 0.6, q: o.quaternion.clone() };
     });
     for (let i = bones.length - 1; i >= 0; i--) if (!bones[i]) bones.splice(i, 1);
+    if (bones.length === 2 && bones[1].bone.parent === bones[0].bone) {
+      // the rest pose: the head against the chest, and the chest's own up
+      restHead.copy(bones[0].bone.quaternion).multiply(bones[1].bone.quaternion).invert();
+      m.updateMatrixWorld(true); upChest.set(0, 1, 0).applyQuaternion(bones[0].bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize();
+    } else bones.length = Math.min(bones.length, 1);
     mixer = new THREE.AnimationMixer(m);
     g.animations.forEach((clip) => { actions[clip.name] = mixer.clipAction(clip); actions[clip.name]._ground = groundOf(clip.name, clip, g, cat); });
     const idle = actions.idle || Object.values(actions)[0];
@@ -311,38 +431,50 @@ function mount(canvas, opts = {}) {
     mixer.update(0); for (const b of bones) b.q.copy(b.bone.quaternion);
     canvas.dataset.clips = Object.keys(cat.clips).length ? Object.keys(cat.clips).join(',') : Object.keys(actions).join(',');
     v.ready = true; v.size(); v.tick(0);
-    requestAnimationFrame(() => { canvas.classList.add('ready'); canvas.dispatchEvent(new CustomEvent('tona-ready')); });
+    requestAnimationFrame(() => { canvas.classList.add('ready'); emit('tona-ready'); });
     v.touch();
     return api;
   });
 
   if (opts.interactive) {
     let px = 0;
-    canvas.addEventListener('pointerdown', (ev) => { s.dragging = true; s.moved = 0; px = ev.clientX; s.yawTo = null; try { canvas.setPointerCapture(ev.pointerId); } catch (_) {} });
+    canvas.addEventListener('pointerdown', (ev) => { s.dragging = true; s.moved = 0; px = ev.clientX; s.yawTo = null; s.rate = 6; try { canvas.setPointerCapture(ev.pointerId); } catch (_) {} });
     canvas.addEventListener('pointermove', (ev) => { if (!s.dragging) return; const d = (ev.clientX - px) * 0.012; s.moved += Math.abs(ev.clientX - px); s.vel = d; s.yaw += d; px = ev.clientX; v.touch(); });
     const up = () => { s.dragging = false; };
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-    canvas.addEventListener('click', () => { if (s.moved < 6 && !paused) play(opts.tap || 'jump'); s.vel = 0; });
+    canvas.addEventListener('click', () => { if (s.moved < 6) emit('tona-tap'); s.vel = 0; });
   }
 
   const api = {
-    canvas, play, pose, whenReady,
-    get clip() { return currentName; },
+    canvas, play, pose, whenReady, onTick: null,
+    get clip() { return currentName.replace('~', ''); },
     get ready() { return v.ready; },
-    preload(names) { names.forEach((n) => ensure(n).catch(() => {})); },
-    turn(yaw, snap) { s.yawTo = fin(yaw); if (snap) s.yaw = s.yawTo; v.touch(); },
+    get dragging() { return s.dragging; },
+    get walking() { return gait.on; },
+    get posed() { return !!(current && current.paused); },          // held still by pose()
+    get catalog() { return cat; },
+    has(name) { return !!actions[name]; },
+    // fetch clips ahead of time; resolves to the names that could not be loaded
+    preload(names) {
+      const todo = names.slice(), bad = [];              // a few at a time: a phone on a slow line has better things to do
+      const next = () => { const n = todo.shift(); return n === undefined ? null : ensure(n).catch(() => { bad.push(n); }).then(next); };
+      return Promise.all([next(), next(), next(), next()]).then(() => bad);
+    },
+    turn(yaw, snap) { s.yawTo = fin(yaw); s.rate = 6; if (snap) { s.yaw = s.yawTo; s.yawTo = null; } v.touch(); },      // the turntable
+    face(yaw) { s.own = fin(yaw); v.touch(); },                                                                           // her own heading on it
     // x, y in [-1, 1] across the view (right and down are positive); look() with no numbers lets the head rest
     look(x, y) { if (Number.isFinite(x) && Number.isFinite(y)) { look.on = true; look.x = clamp(x, -1, 1); look.y = clamp(y, -1, 1); } else look.on = false; v.touch(); },
     speed(sp) { if (current) current.timeScale = fin(sp, 1); },
     refresh() { v.touch(); },
-    // for the tests and for filling clips.json: what the head is doing right now, and each clip's measured ground curve
-    debug() {
-      const out = { clip: currentName, offYaw: look.yaw * look.gain, offPitch: look.pitch * look.gain, gain: look.gain, y: m ? m.position.y - baseY : 0, headYaw: 0, low: 0, time: current ? current.time : 0 };
+    // for the tests and for the tools: what the head and the feet are doing right now
+    debug(full) {
+      const out = { clip: currentName, time: current ? current.time : 0, offYaw: look.ay, offPitch: look.pitch * look.gain, gain: look.gain, clipYaw: look.clip, y: m ? m.position.y - baseY : 0, own: s.own, yaw: s.yaw, walking: gait.on, stones: stones.length, spot: [pivot.position.x, pivot.position.z] };
       if (m && bones.length) {
         const hb = bones[bones.length - 1].bone; hb.updateWorldMatrix(true, false);
-        const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(hb.getWorldQuaternion(new THREE.Quaternion())).applyQuaternion(pivot.getWorldQuaternion(new THREE.Quaternion()).invert());
-        out.headYaw = Math.atan2(fw.x, fw.z); out.low = lowest(m);
         const hq = pivot.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(hb.getWorldQuaternion(new THREE.Quaternion())); out.q = [hq.x, hq.y, hq.z, hq.w];   // the head, seen from the character
+        const wq = hb.getWorldQuaternion(new THREE.Quaternion()); out.qw = [wq.x, wq.y, wq.z, wq.w];
+        out.headTurn = headTurn();                                // against the chest, with the follow on top
+        if (full) { out.low = lowest(m, null, 1) / H; const st = under(); out.stone = [st.x, st.z]; }      // the lowest point of the skin above the stone, in body heights
       }
       return out;
     },

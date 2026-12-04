@@ -121,7 +121,7 @@
   const boards = [];
   class Board {
     constructor(box, o) {
-      Object.assign(this, { box, el: $('.slots', box), slots: o.slots, tiles: o.tiles.map((t) => ({ color: t.color, rgb: hex(t.color) })), msg: o.msg, onWin: o.onWin, pickHint: o.pickHint,
+      Object.assign(this, { box, el: $('.slots', box), slots: o.slots, tiles: o.tiles.map((t) => ({ color: t.color, rgb: hex(t.color) })), msg: o.msg, onWin: o.onWin, onMove: o.onMove, onPick: o.onPick, pickHint: o.pickHint,
         locked: false, picked: -1, moves: 0, labels: false, won: false, drag: null });
       this.el.textContent = '';
       try { if (window.Stones) this.g = window.Stones.board($('canvas', box), { slots: this.slots, tiles: this.tiles }); } catch (_) { this.g = null; }
@@ -180,7 +180,7 @@
     }
     say(t) { if (this.msg) this.msg.textContent = t; }
     lock(v) { this.locked = v; if (v) this.unpick(); this.render(); }
-    pick(i) { this.picked = i; if (this.g) this.g.lift(this.content[i], true); this.render(); }
+    pick(i) { this.picked = i; if (this.g) this.g.lift(this.content[i], true); this.render(); if (this.onPick) this.onPick(this); }
     unpick() { if (this.picked >= 0 && this.g) this.g.lift(this.content[this.picked], false); this.picked = -1; this.render(); }
     no(i) { const t = this.content[i]; if (this.g && t >= 0) this.g.nudge(t); else if (!calm && this.cells[i].animate) this.cells[i].animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 260 }); this.say('Tiles with a dot never move.'); }
     tap(i) {
@@ -197,7 +197,7 @@
       [this.content[a], this.content[b]] = [this.content[b], this.content[a]]; this.picked = -1; this.moves++;
       if (this.g) this.g.place(this.content, { height: .5, duration: .4 });
       this.render();
-      if (this.solved) this.win(b); else this.say(`${this.moves} move${this.moves === 1 ? '' : 's'}`);
+      if (this.solved) this.win(b); else { this.say(`${this.moves} move${this.moves === 1 ? '' : 's'}`); if (this.onMove) this.onMove(this, [a, b].some((i) => this.content[i] >= 0 && this.content[i] === this.slots[i].home)); }
     }
     win(from = 0, quiet) {                    // the win ripple: a wave of light from the last tile out through the board
       this.won = true; this.picked = -1; this.render();
@@ -240,12 +240,24 @@
   const grid = (b) => b.cells.map(([x, y, color, anchor], i) => ({ x, z: y, anchor: !!anchor, tray: false, home: i, color, code: 'ABCDEFGH'[x] + (b.rows > 1 ? y + 1 : ''), name: b.rows > 1 ? `column ${'ABCDEFGH'[x]}, row ${y + 1}` : `place ${x + 1} of ${b.cols}` }));
 
   let tona = {};               // the Tona views, once the model has loaded
-  const cheer = (t) => { if (t && t.ready && !calm) t.play('jump'); };
+  // Tona watches the boards: a glance when a tile is picked up, a small yes or a shrug after a move, a cheer at the end
+  const onScreen = (t) => { if (!t || !t.ready) return false; const r = t.canvas.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; };
+  let lastReact = 0;
+  const react = (t, kind) => {
+    if (calm || !onScreen(t) || t.walking) return;
+    const now = performance.now();
+    if (kind === 'win') { lastReact = now; t.play('hop_cheer', { then: [{ clip: 'cheer', for: 2.9 }] }); return; }
+    if (kind === 'pick') { t.look(.9, .5); clearTimeout(t._lookT); t._lookT = setTimeout(() => t.look(), 2600); return; }
+    if (now - lastReact < 3500 || !['idle', 'listen', 'look', 'look_around', 'idle_shift', 'idle_sway'].includes(t.clip)) return;
+    lastReact = now; t.play(kind === 'good' ? 'fist_pump' : 'shrug');
+  };
+  const cheer = (t) => react(t, 'win');
+  const watch = (who) => ({ onPick: () => react(who(), 'pick'), onMove: (bd, good) => react(who(), good ? 'good' : 'wrong') });
 
   // ---------- The whole board (a real one from the Lagoon chapter) ----------
   if ($('#swapbox')) {
     const slots = grid(BOARDS.swap), msg = $('#swap-msg');
-    const b = new Board($('#swapbox'), { slots, tiles: slots, start: slots.map((s) => s.home), msg,
+    const b = new Board($('#swapbox'), { slots, tiles: slots, start: slots.map((s) => s.home), msg, ...watch(() => tona.big),
       onWin: (bd) => { bd.say(`Solved in ${bd.moves} move${bd.moves === 1 ? '' : 's'}. Lovely.`); riseMotes(bd.box.parentElement, bd, 22); cheer(tona.big); } });
     const fresh = (how) => { b.shuffle(how); b.say('Pick a tile, then another, to swap them.'); };
     fresh();
@@ -286,25 +298,27 @@
   // ---------- Tona's story: the stone on the stage acts out each stanza as you reach it ----------
   const stage = $('#stage'), beats = $$('.beat');
   let beat = -1, row = null, blowT = 0, stageSeen = false, trackBeat = null;
+  // where Tona faces on the stage once she has arrived: she walks in facing right, and turn_right takes her round
+  const stageFace = () => { const t = tona.stage, c = t && t.catalog.clips.turn_right; return Math.PI / 2 + (c && c.turn ? c.turn : -1.8); };
   if (stage && beats.length) {
     const A = toLab(lch(.74, .15, 30)), B = toLab(lch(.6, .16, 292));           // the game's arch: coral to violet
     const rowMsg = $('#row-msg'), again = $('#row-again');
     const slots = [0, 1, 2, 3, 4].map((i) => ({ x: i, z: 0, anchor: i === 0 || i === 4, tray: false, home: i, color: toHex(fromLab(lerp(A, B, i / 4))), code: 'ABCDE'[i], name: `place ${i + 1} of 5` }));
-    row = new Board($('#rowbox'), { slots, tiles: slots, start: [0, 1, 2, 3, 4], msg: rowMsg,
+    row = new Board($('#rowbox'), { slots, tiles: slots, start: [0, 1, 2, 3, 4], msg: rowMsg, ...watch(() => tona.stage),
       onWin: (bd, quiet) => { stage.classList.add('solved'); riseMotes(stage, bd, 12); if (again) again.hidden = false;
         if (!quiet) { bd.say('There. Each shade leans on the next.'); cheer(tona.stage); } } });
     row.won = true; row.locked = true; row.render();
     const SCATTER = [0, 3, 1, 2, 4], HOME = [0, 1, 2, 3, 4], WIND = { height: 1.1, spin: true, duration: .9, jitter: .25 };
     const dots = (on) => { stage.classList.toggle('nodots', !on); if (row.g) row.g.dots(on); };
     const pale = (k) => { if (row.g) row.g.tint(k); };
-    const sparks = () => {
+    const sparks = (wait = 1500) => {
       if (calm || !stage.animate) return;
       const s = stage.getBoundingClientRect(), t = $('#stage-tona').getBoundingClientRect();
       [0, 4].forEach((i, k) => {
         const r = row.cells[i].getBoundingClientRect(), sp = document.createElement('i'); sp.className = 'spark'; stage.appendChild(sp);
         const x0 = t.left - s.left + t.width / 2, y0 = t.top - s.top + t.height * .3, x1 = r.left - s.left + r.width / 2 - 5, y1 = r.top - s.top + r.height / 2 - 5;
         sp.animate([{ transform: `translate(${x0}px,${y0}px) scale(.4)`, opacity: 0 }, { opacity: 1, offset: .15 }, { transform: `translate(${(x0 + x1) / 2}px,${Math.min(y0, y1) - 70}px) scale(1.2)`, offset: .55 }, { transform: `translate(${x1}px,${y1}px) scale(.6)`, opacity: 1, offset: .95 }, { transform: `translate(${x1}px,${y1}px) scale(2.4)`, opacity: 0 }],
-          { duration: 1100, delay: 1500 + k * 260, easing: 'ease-in-out', fill: 'both' }).onfinish = () => sp.remove();
+          { duration: 1100, delay: wait + k * 260, easing: 'ease-in-out', fill: 'both' }).onfinish = () => sp.remove();
       });
     };
     const gust = () => { if (calm) return; void stage.offsetWidth; stage.classList.add('blow'); clearTimeout(blowT); blowT = setTimeout(() => stage.classList.remove('blow'), 1900); };
@@ -321,21 +335,34 @@
         row.won = false; row.locked = true; row.render(); row.say('');
         pale(.38); dots(b === 2 && !(live && prev < 2));
         if (b === 2 && prev < 2 && live) {
-          setTimeout(() => { if (beat === 2) dots(true); }, 2500); sparks();
-          if (t && t.ready) { t.turn(.9, true); t.play('walk'); setTimeout(() => { t.turn(.35); t.play('nod', { speed: 1.4 }); }, 1500); }
-        }
+          // "never in a hurry at all": she strolls in over the stones from the left, turns to face us, and is certain
+          // of two things: the nod, and the two dots flying to the end tiles
+          const mark = () => { if (beat !== 2) return; sparks(250); setTimeout(() => { if (beat === 2) dots(true); }, 1250); };
+          if (t && t.ready && t.has('stroll') && t.has('turn_right')) { t.face(Math.PI / 2); t.play('stroll', { from: true, then: [{ clip: 'turn_right', done: mark }, { clip: 'nod', speed: 1.4, for: 3.4 }] }); }
+          else { if (t && t.ready) { t.face(stageFace()); t.play('idle'); } mark(); }
+        } else if (b === 2 && t && t.ready && !t.walking) { t.face(stageFace()); if (prev > 2 && !calm) t.play('idle'); }
+        else if (b === 1 && t && t.ready) { t.face(stageFace()); t.play('idle'); }
       } else if (b === 3) {                // your turn
         dots(true); pale(1);
         if (prev > 3 && row.solved) { row.won = true; row.locked = true; row.render(); row.say('There. Each shade leans on the next.'); if (again) again.hidden = false; }
-        else { if (prev < 1 || prev > 3) row.set(SCATTER); yours(); if (t && t.ready && !calm && prev < 3) t.play('look', { speed: 1.6 }); }
+        else { if (prev < 1 || prev > 3) row.set(SCATTER); yours();
+          // "that is where you come in": she leans in, curious, to see what you will do
+          if (t && t.ready && !calm && prev < 3 && !t.walking && t.clip !== 'turn_right') { if (prev < 2) t.face(stageFace()); t.play('listen', { for: 5.5 }); } }
       } else {                             // the colours go home, and up
         dots(true); pale(1);
-        const after = () => { row.locked = true; row.render(); row.say(''); if (t && t.ready && !calm) t.play('wave'); if (again) again.hidden = false; };
+        // the colours drift back up: she sits down to watch them go, then is up again with a hop and a cheer
+        const after = () => { row.locked = true; row.render(); row.say(''); if (again) again.hidden = false;
+          if (t && t.ready && !calm && live) t.play('sit', { for: 4.2, then: [{ clip: 'stand_up', speed: 1.8 }, 'hop_cheer', { clip: 'cheer', for: 2.9 }] }); };
         if (row.solved) { row.won = true; after(); if (live && prev === 3) riseMotes(stage, row, 10); } else { row.won = false; row.locked = true; row.render(); row.say(''); row.autoSolve(after); }
       }
     };
-    if (again) again.addEventListener('click', () => { stage.classList.remove('solved'); row.set(SCATTER, WIND); gust(); beat = 3; stage.dataset.beat = 3; dots(true); pale(1); yours(); again.hidden = true; row.cells[1].focus(); });
+    if (again) again.addEventListener('click', () => { stage.classList.remove('solved'); row.set(SCATTER, WIND); gust(); beat = 3; stage.dataset.beat = 3; dots(true); pale(1); yours(); again.hidden = true; row.cells[1].focus();
+      const t = tona.stage; if (t && t.ready && !calm && !t.walking) t.play('scratch_head', { for: 4.5 }); });
     new IntersectionObserver((e) => { stageSeen = e[0].isIntersecting; }, { threshold: .2 }).observe(stage);
+    // her clips for the story are fetched when the stage scrolls into view
+    // (first what she needs to arrive, then the rest of her part)
+    new IntersectionObserver((e, io) => { if (!e[0].isIntersecting) return; const t = tona.stage; if (!t) return; io.disconnect();
+      t.whenReady.then(() => t.preload(['stroll', 'turn_right', 'nod'])).then(() => t.preload(['listen', 'fist_pump', 'shrug', 'hop_cheer', 'cheer', 'sit', 'stand_up', 'scratch_head'])).catch(() => {}); }, { rootMargin: '120px' }).observe(stage);
     trackBeat = () => {
       const line = innerHeight * (innerWidth <= 900 ? .82 : .62); let b = 0;
       beats.forEach((el, i) => { if (el.getBoundingClientRect().top < line) b = i; });
@@ -345,40 +372,168 @@
   }
 
   // ---------- Tona: the game's own model and clips ----------
+  // Idle life. Left alone, Tona does not stand like a statue: every 5 to 14 seconds she fidgets (never the same
+  // thing twice in a row), and when nobody has touched the page for a while she sits down, lies back and falls
+  // asleep, until a pointer, a tap, a key or a scroll wakes her. All of it runs on the animation's own clock, so it
+  // stops while she is off screen, while the tab is hidden and while motion is paused; nothing happens while she is
+  // being dragged or while another clip (a button, a reaction, the story) is playing.
+  const FIDGETS = [['idle_shift', 3, { for: 7.3 }], ['idle_sway', 3, { for: 6.5 }], ['look_around', 2, { for: 7.5 }], ['look', 2, { for: 5.5 }], ['stretch', 2, {}], ['look_back', 1, {}], ['hand_rub', 1, {}], ['scratch_head', 1, { for: 6 }], ['listen', 1, { for: 6 }], ['wave', 1, {}]];
+  const LADDER = { sit: 40, lie: 70, sleep: 92 };            // seconds without a sign of the visitor
+  const lives = [], RUNGS = ['idle', 'sit', 'lie_down', 'sleep'];
+  function life(t, o = {}) {
+    const L = { t, wait: 6 + Math.random() * 4, last: '', pick: null, quiet: 0, rung: 0, log: [], on: true, ladder: o.ladder !== false, fidgets: FIDGETS.filter((f) => !o.only || o.only.includes(f[0])) };
+    const note = (what) => { L.log.push([Math.round(performance.now() / 1000), what]); if (L.log.length > 60) L.log.shift(); };
+    const choose = () => {
+      const pool = L.fidgets.filter((f) => f[0] !== L.last); let r = Math.random() * pool.reduce((q, f) => q + f[1], 0);
+      L.pick = pool.find((f) => (r -= f[1]) < 0) || pool[0]; L.wait = 5 + Math.random() * 9; t.preload([L.pick[0]]);
+    };
+    L.wake = () => {
+      L.quiet = 0; if (!L.rung) return;
+      const from = L.rung; L.rung = 0; L.wait = 7 + Math.random() * 5; note('wake');
+      if (calm) return;
+      if (from === 1) t.play('stand_up', { speed: 1.8, then: ['hop'] });
+      else t.play('wake_up', { speed: 1.3, then: [{ clip: 'stand_up', speed: 1.8 }, 'hop'] });
+    };
+    t.onTick = (dt) => {
+      if (!L.on || calm) return;
+      L.quiet += dt;
+      const clip = t.clip;
+      if (t.dragging) { L.quiet = 0; L.wait = Math.max(L.wait, 3); return; }
+      if (L.rung) {                                            // on the way to sleep: one rung at a time
+        if (clip !== RUNGS[L.rung]) { if (clip !== RUNGS[L.rung - 1]) L.rung = 0; return; }      // (the clip before it may still be loading)
+        if (L.rung === 1 && L.quiet > LADDER.lie && t.has('lie_down')) { L.rung = 2; note('lie_down'); t.play('lie_down', { fade: .9 }); }
+        else if (L.rung === 2 && L.quiet > LADDER.sleep && t.has('sleep')) { L.rung = 3; note('sleep'); t.play('sleep', { fade: .8 }); }
+        return;
+      }
+      if (clip !== 'idle') return;
+      if (L.ladder && L.quiet > LADDER.sit) { L.rung = 1; note('sit'); t.preload(['lie_down', 'sleep', 'wake_up', 'stand_up', 'hop']); t.play('sit'); return; }
+      if (!L.pick) choose();
+      L.wait -= dt;
+      if (L.wait <= 0 && t.has(L.pick[0])) { const [name, , opt] = L.pick; L.last = name; L.pick = null; note(name); t.play(name, { ...opt }); }
+    };
+    t.canvas.addEventListener('tona-clip', (e) => { t.canvas.parentElement.classList.toggle('asleep', e.detail === 'sleep'); });
+    if (!$('.zzz', t.canvas.parentElement)) { const z = document.createElement('span'); z.className = 'zzz'; z.setAttribute('aria-hidden', 'true'); z.innerHTML = '<i>z</i><i>z</i><i>z</i>'; t.canvas.parentElement.appendChild(z); }
+    lives.push(L); return L;
+  }
+  const stir = () => lives.forEach((L) => L.wake());
+  ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach((ev) => addEventListener(ev, stir, { passive: true }));
+  addEventListener('scroll', stir, { passive: true });
+
+  // a tap on Tona: something happy, never the same twice in a row; five quick taps and she dances
+  const HAPPY = ['hop', 'hop_cheer', 'fist_pump', 'thumbs_up', 'heart', 'big_wave', 'cheer'];
+  function tappable(t, say) {
+    let last = '', taps = [];
+    t.canvas.addEventListener('tona-tap', () => {
+      if (calm || t.walking) return;
+      const L = lives.find((x) => x.t === t); if (L && L.rung) return;       // the same tap has just woken her
+      if (['wake_up', 'stand_up'].includes(t.clip)) return;
+      const now = performance.now(); taps = taps.filter((x) => now - x < 5000); taps.push(now);
+      let name; if (taps.length >= 5) { name = 'dance_funny'; taps = []; } else { const pool = HAPPY.filter((n) => n !== last); name = pool[(Math.random() * pool.length) | 0]; }
+      last = name; t.play(name, name === 'cheer' ? { for: 2.9 } : name === 'dance_funny' ? { for: 7.6 } : {}); if (say) say(name);
+    });
+  }
+
   function startTona() {
     const T = window.Tona; if (!T) return;
     T.setPaused(calm);
     const mount = (id, opts) => { const c = document.getElementById(id); if (!c) return null; try { const t = T.mount(c, opts); c.addEventListener('tona-ready', () => c.parentElement.classList.add('has-tona')); t.whenReady.catch(() => {}); return t; } catch (e) { return null; } };
-    const hero = mount('tona-hero', { yaw: -.08, interactive: true });
+    const hero = mount('tona-hero', { yaw: -.08, interactive: true, recenter: true });
     if (!hero) return;                                     // no WebGL: the still pictures stay
     hero.canvas.classList.add('grab');
-    const st = mount('tona-stage', { yaw: .3 }); tona.stage = st;
-    const big = mount('tona-big', { yaw: -.08, interactive: true }); tona.big = big; tona.hero = hero;
+    const st = mount('tona-stage', { yaw: .25 }); tona.stage = st;
+    const big = mount('tona-big', { yaw: -.08, interactive: true, recenter: true }); tona.big = big; tona.hero = hero;
     const all = [hero, st, big].filter(Boolean);
     hero.whenReady.then(() => {
-      // the extra clips are fetched once the first picture is up, a little before they are needed
-      const warm = () => hero.preload(['wave', 'jump', 'walk', 'nod', 'look']);
-      (window.requestIdleCallback || setTimeout)(warm, { timeout: 1500 });
-      if (!calm) setTimeout(() => { if (hero.clip === 'idle') hero.play('wave'); }, 900);
+      // a hello when the page opens (the clip is fetched once the first picture is up), then she is left to herself
+      const hello = Math.random() < .6 ? 'wave' : 'big_wave';
+      hero.preload([hello, 'hop']);
+      if (!calm) setTimeout(() => { if (hero.clip === 'idle' && !calm) hero.play(hello); }, 700);
+      life(hero); tappable(hero);
     }).catch(() => {});
+    if (st) st.whenReady.then(() => { st.face(stageFace()); const L = life(st, { ladder: false, only: ['idle_shift', 'idle_sway', 'look_around', 'look', 'hand_rub', 'listen'] }); L.wait = 9; }).catch(() => {});
 
-    // "Meet Tona": a button for every clip in the catalogue (clips.json), so new clips appear by themselves
-    const bar = $('#clips');
-    if (big && bar) {
+    // "Meet Tona": every clip in the catalogue (clips.json), a few at a time. The kinds are tabs; a kind's clips are
+    // fetched the first time it is opened, a single clip the first time it is played.
+    const viewer = $('#viewer'), tabs = $('#cats'), panel = $('#clips'), hintEl = $('#clip-hint'), nowEl = $('#now'), liveEl = $('#now-live'), surprise = $('#surprise');
+    if (big && viewer) {
       big.canvas.classList.add('grab');
-      const names = { idle: 'Idle', wave: 'Wave', nod: 'Nod', look: 'Look around', jump: 'Jump', sit: 'Sit', stroll: 'Stroll', walk: 'Walk', run: 'Run' };
+      const say = (text) => { if (liveEl) { liveEl.textContent = ''; setTimeout(() => { liveEl.textContent = text; }, 30); } };
       big.whenReady.then(() => {
-        const have = (big.canvas.dataset.clips || '').split(',').filter(Boolean);
-        const order = [...Object.keys(names).filter((k) => have.includes(k)), ...have.filter((k) => !names[k])];
-        order.forEach((k) => {
-          const b = document.createElement('button'); b.type = 'button'; b.textContent = names[k] || k.charAt(0).toUpperCase() + k.slice(1).replace(/[_-]/g, ' '); b.dataset.clip = k; b.setAttribute('aria-pressed', String(k === 'idle'));
-          b.addEventListener('click', () => { if (calm) big.pose(k, k === 'sit' ? .95 : .4); else big.play(k); });
-          bar.appendChild(b);
+        const C = big.catalog, clips = C.clips || {}, names = Object.keys(clips);
+        const cats = (C.categories || []).filter(([id]) => names.some((n) => clips[n].cat === id));
+        if (names.some((n) => !cats.some(([id]) => clips[n].cat === id))) cats.push(['more', 'More']);
+        const inCat = (id) => names.filter((n) => (cats.some(([c]) => c === clips[n].cat) ? clips[n].cat : 'more') === id);
+        const label = (n) => (clips[n] && clips[n].label) || n.charAt(0).toUpperCase() + n.slice(1).replace(/[_-]/g, ' ');
+        const loaded = {}, failed = new Set(); let open = '', hintLock = '', near = false;
+        const hint = (n) => { if (hintEl) hintEl.textContent = n ? (clips[n].hint || label(n)) : hintLock ? (clips[hintLock].hint || '') : 'Pick a kind, then a move. Or tap Tona.'; };
+        const playClip = (n, how) => {
+          const c = clips[n] || {};
+          if (failed.has(n)) failed.delete(n);
+          if (calm) { big.pose(n, c.hold || c.low ? .95 : .4); say(`${label(n)}. Motion is paused, so Tona holds the pose.`); return; }
+          // loops go back to the idle after a while, so that she is never stuck; the floor poses stay until you say so
+          const o = c.loop && n !== 'idle' && !c.low ? { for: Math.max(12, c.duration * 2 - .3) } : {};
+          // from her feet to the floor she dozes off first; anything else is a blend
+          if ((n === 'sleep' || n === 'lie_down') && !(clips[big.clip] || {}).low && clips.lie_to_sleep) big.play('lie_to_sleep', { speed: 1.5, then: [n] }); else big.play(n, o);
+          say(how ? `${how}: ${label(n)}` : label(n));
+        };
+        const show = (id, focus) => {
+          open = id;
+          $$('button', tabs).forEach((b) => { const on = b.dataset.cat === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; if (on) { panel.setAttribute('aria-labelledby', b.id); if (focus) b.focus(); } });
+          panel.textContent = '';
+          inCat(id).forEach((n) => {
+            const b = document.createElement('button'); b.type = 'button'; b.textContent = label(n); b.dataset.clip = n; b.title = clips[n].hint || ''; b.setAttribute('aria-pressed', String(big.clip === n));
+            if (!big.has(n)) b.classList.add('cold');
+            b.addEventListener('click', () => playClip(n));
+            b.addEventListener('pointerenter', () => hint(n)); b.addEventListener('focus', () => hint(n));
+            b.addEventListener('pointerleave', () => hint()); b.addEventListener('blur', () => hint());
+            panel.appendChild(b);
+          });
+          if (!loaded[id] && near) {                      // the first time a kind is opened: fetch its clips
+            const tab = $(`[data-cat="${id}"]`, tabs), need = inCat(id).filter((n) => !big.has(n));
+            if (need.length) {
+              tab.classList.add('loading'); tab.setAttribute('aria-busy', 'true');
+              big.preload(need).then((bad) => {
+                tab.classList.remove('loading'); tab.removeAttribute('aria-busy');
+                bad.forEach((n) => failed.add(n)); loaded[id] = !bad.length; mark();
+                if (bad.length && open === id) say(`${bad.length === need.length ? 'These moves' : 'Some of these moves'} could not be loaded. Press one to try again.`);
+              });
+            } else loaded[id] = true;
+          }
+          mark();
+        };
+        const mark = () => $$('button', panel).forEach((b) => { const n = b.dataset.clip; b.classList.toggle('cold', !big.has(n)); b.classList.toggle('failed', failed.has(n)); b.setAttribute('aria-pressed', String(big.clip === n)); });
+        cats.forEach(([id, name], i) => {
+          const b = document.createElement('button'); b.type = 'button'; b.id = 'cat-' + id; b.dataset.cat = id; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'clips'); b.textContent = name; b.tabIndex = i ? -1 : 0;
+          b.addEventListener('click', () => show(id));
+          tabs.appendChild(b);
         });
-        big.canvas.addEventListener('tona-clip', (e) => $$('button', bar).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.clip === e.detail))));
-      }).catch(() => {});
+        tabs.addEventListener('keydown', (e) => {
+          const i = cats.findIndex(([id]) => id === open), to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: cats.length - 1 }[e.key];
+          if (to === undefined) return; e.preventDefault(); show(cats[(to + cats.length) % cats.length][0], true);
+        });
+        big.canvas.addEventListener('tona-load', (e) => {
+          const { name, state } = e.detail, b = $(`[data-clip="${name}"]`, panel);
+          if (b) { b.classList.toggle('loading', state === 'start'); if (state === 'start') b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy'); }
+          if (state === 'error') { failed.add(name); if (b && document.activeElement === b) say(`${label(name)} could not be loaded. Check the connection and press it again.`); }
+          if (state === 'done') failed.delete(name);
+          mark();
+        });
+        big.canvas.addEventListener('tona-clip', (e) => { const n = e.detail; hintLock = clips[n] && n !== 'idle' ? n : ''; if (nowEl) nowEl.textContent = n === 'idle' ? 'Tona is idling.' : `Now: ${label(n)}`; mark(); hint(); });
+        if (surprise) surprise.addEventListener('click', () => {
+          const skip = new Set(['idle', 'sleep', 'lie_down', 'lie_to_sleep', 'wake_up', 'stand_up', 'kneel_stand', 'sit', 'turn_left', 'turn_right', big.clip]);
+          const pool = names.filter((n) => !skip.has(n) && (!calm || !clips[n].stride)), n = pool[(Math.random() * pool.length) | 0]; if (!n) return;
+          const id = inCat(clips[n].cat).length ? clips[n].cat : 'more'; if (id !== open) show(id);
+          playClip(n, 'Surprise');
+        });
+        if (surprise) surprise.hidden = false;
+        show(cats[0][0]); hint();
+        if (nowEl) nowEl.textContent = big.clip === 'idle' ? 'Tona is idling.' : `Now: ${label(big.clip)}`;
+        // nothing is fetched for the viewer until it is nearly on screen
+        new IntersectionObserver((e, io) => { if (!e[0].isIntersecting) return; near = true; io.disconnect(); show(open); }, { rootMargin: '500px' }).observe(viewer);
+        life(big); tappable(big, (n) => say(label(n)));
+      }).catch(() => { if (nowEl) nowEl.textContent = 'Tona could not be loaded. The rest of the page works without her.'; });
       let waved = false;
-      new IntersectionObserver((e) => { if (e[0].isIntersecting && !waved && big.ready && !calm) { waved = true; big.play('wave'); } }, { threshold: .6 }).observe(big.canvas);
+      new IntersectionObserver((e) => { if (e[0].isIntersecting && !waved && big.ready && !calm && big.clip === 'idle') { waved = true; big.play('big_wave'); } }, { threshold: .6 }).observe(big.canvas);
     }
 
     // Where Tona looks. With a mouse: at the pointer, and back to rest when it stops or leaves. On a touch screen
@@ -391,7 +546,7 @@
     addEventListener('pointermove', (e) => { if (e.pointerType === 'touch' || lookRaf) return; const x = e.clientX, y = e.clientY; lookRaf = requestAnimationFrame(() => { lookRaf = 0; aim(x, y, 3500); }); }, { passive: true });
     addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') aim(e.clientX, e.clientY, 1600); }, { passive: true });
     document.addEventListener('pointerleave', rest); addEventListener('blur', rest);
-    calmListeners.push((c) => { if (c) rest(); });
+    calmListeners.push((c) => { if (c) rest(); else all.forEach((t) => { if (t.ready && t.posed) t.play('idle'); }); });      // motion is back: no more held poses
     const glances = [[hero, () => (innerWidth > 900 ? [-.8, .15] : [0, .9])], [st, () => [.9, .5]], [big, () => (innerWidth > 860 ? [.8, .1] : [0, .9])]];
     setInterval(() => {
       if (calm || document.hidden || performance.now() - lastPointer < 5000) return;
@@ -399,7 +554,7 @@
     }, 4200);
   }
   if (window.Tona) startTona();
-  window.__colory = { tona, boards, get calm() { return calm; } };
+  window.__colory = { tona, boards, lives, ladder: LADDER, get calm() { return calm; } };
 
   // ---------- One scroll handler for everything ----------
   let ticking = false;

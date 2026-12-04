@@ -176,17 +176,19 @@ html.js:not(.calm) .tona-still{animation:breathe 3.6s ease-in-out infinite}
 .stage.blow .wind path+path{animation-delay:.18s}
 @keyframes gust{to{stroke-dashoffset:-.3}}
 .stone-wrap{position:relative;display:flex;align-items:flex-end;gap:4px;width:100%;justify-content:center}
-.tona-box.small{width:92px;flex:none;margin:0 0 -4px;transition:transform 1.6s var(--ease),opacity .6s}
-html.anim .stage[data-beat="0"] .tona-box.small,html.anim .stage[data-beat="1"] .tona-box.small{transform:translateX(-70px);opacity:0}
-.stage .boardbox{flex:0 1 auto;width:min(100% - 96px,400px);margin:0}
+.tona-box.small{width:104px;flex:none;margin:0 0 -4px;transition:transform 1.6s var(--ease),opacity .6s}
+html.anim .stage[data-beat="0"] .tona-box.small,html.anim .stage[data-beat="1"] .tona-box.small{opacity:0}
+/* without the live model the still picture slides in; with it, Tona walks in over the stones herself */
+html.anim .stage[data-beat="0"] .tona-box.small:not(.has-tona),html.anim .stage[data-beat="1"] .tona-box.small:not(.has-tona){transform:translateX(-70px)}
+.stage .boardbox{flex:0 1 auto;width:min(100% - 108px,400px);margin:0}
 .stage-msg{min-height:1.5em;margin:0;font:italic 1.15rem/1.3 var(--serif);text-align:center}
 .stage-bar{min-height:46px}
 @media(max-width:900px){
   .story-grid{grid-template-columns:1fr}
   .beats{grid-column:1;grid-row:2}
   .stage{grid-column:1;grid-row:1;top:62px;height:auto;z-index:4;padding:8px var(--gutter) 8px;margin-inline:calc(-1*var(--gutter));gap:2px;background:linear-gradient(180deg,var(--sky-a),var(--sky-b)) fixed;background-color:var(--sky-a);box-shadow:0 14px 14px -14px rgba(43,33,64,.35)}
-  .tona-box.small{width:60px}
-  .stage .boardbox{width:min(100% - 64px,300px)}
+  .tona-box.small{width:72px}
+  .stage .boardbox{width:min(100% - 76px,300px)}
   .beat{min-height:44vh;align-items:flex-start;padding-top:6vh}
   .stage-bar{display:none}.stage-msg{font-size:1rem;min-height:1.35em}
 }
@@ -207,16 +209,40 @@ html.anim .stage[data-beat="0"] .tona-box.small,html.anim .stage[data-beat="1"] 
 @media(max-width:700px){.kinds{grid-template-columns:1fr}}
 
 /* ---------- Tona ---------- */
-.tona-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(20px,5vw,70px);align-items:center}
-.tona-box.big{width:min(100%,420px)}
-.clips{display:flex;flex-wrap:wrap;gap:10px;margin-top:1.4rem;min-height:46px}
+.tona-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);column-gap:clamp(20px,5vw,70px)}
+.tona-grid>*{grid-column:2;min-width:0}
+.tona-box.big{width:min(100%,420px);grid-column:1;grid-row:1/span 3;align-self:center}
+/* while she walks, stones pass under her and out of the picture: its edges fade instead of cutting them off */
+.tona-canvas.walking{-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent),linear-gradient(0deg,transparent,#000 7%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent),linear-gradient(0deg,transparent,#000 7%);mask-composite:intersect}
+/* asleep: three small z's drift up from her hood */
+.zzz{position:absolute;left:66%;top:52%;width:0;height:0;pointer-events:none;opacity:0;transition:opacity .6s}
+.asleep>.zzz{opacity:1}
+.zzz i{position:absolute;left:0;top:0;font:italic 600 clamp(.85rem,5.5cqw,1.6rem)/1 var(--serif);color:var(--ink);opacity:0}
+.tona-box{container-type:inline-size}
+html:not(.calm) .asleep>.zzz i{animation:zzz 3.6s linear infinite}
+.zzz i:nth-child(2){animation-delay:1.2s!important}.zzz i:nth-child(3){animation-delay:2.4s!important}
+html.calm .asleep>.zzz i{opacity:.8}html.calm .zzz i:nth-child(2){transform:translate(.6em,-1em)}html.calm .zzz i:nth-child(3){transform:translate(1.2em,-2em) scale(1.2)}
+@keyframes zzz{0%{transform:translate(0,0) scale(.6);opacity:0}18%{opacity:.85}70%{opacity:.6}100%{transform:translate(1.5em,-3.2em) scale(1.25);opacity:0}}
+.viewer{margin-top:1.4rem}.tona-play .fine{margin-top:.8rem}
+.cats{display:flex;flex-wrap:wrap;gap:6px 4px;margin:0 0 .9rem}
+.cats button{min-height:44px;min-width:44px;font:700 .9rem var(--sans);padding:.3em .95em;border-radius:999px;border:2px solid transparent;background:transparent;color:var(--ink);cursor:pointer;position:relative}
+.cats button:hover{border-color:var(--ink)}
+.cats button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.clips{display:flex;flex-wrap:wrap;gap:10px;min-height:102px;align-content:flex-start}
+.clips button.failed::after{content:" \21BB";font-weight:400}
+.clips button.loading,.cats button.loading{cursor:progress}
+.clips button.loading::before,.cats button.loading::before{content:"";display:inline-block;width:.7em;height:.7em;margin-right:.45em;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;vertical-align:-.05em;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.clip-hint{min-height:1.6em;margin:.7rem 0 0;font:italic 1.05rem/1.4 var(--serif)}
+.viewer-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:.7rem}
+.now{margin:0;font:700 .95rem/1.3 var(--sans)}
 .clips button{min-height:46px;min-width:46px;font:700 .95rem var(--sans);padding:.4em 1.1em;border-radius:999px;border:2px solid var(--ink);background:var(--white);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--stone-r);transition:transform .25s var(--spring)}
 .clips button:hover{transform:translateY(-2px)}
 .clips button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:0 4px 0 #130d20}
 .quote{margin:1.6rem 0 0;padding:20px 24px;border-radius:24px;background:var(--stone-t);box-shadow:0 8px 0 var(--stone-l),var(--shadow)}
 .quote p{font-style:italic;font-size:1.15rem;margin:0 0 .8em}
 .quote footer{font-size:.95rem}
-@media(max-width:860px){.tona-grid{grid-template-columns:1fr;text-align:center}.tona-box.big{width:min(70vw,290px)}.clips{justify-content:center}.quote{text-align:left}}
+@media(max-width:860px){.tona-grid{grid-template-columns:1fr;text-align:center}.tona-grid>*{grid-column:1}.tona-box.big{width:min(62vw,250px);grid-row:auto;margin-top:.6rem}.viewer{margin-top:.4rem}.clips,.cats,.viewer-bar{justify-content:center}.quote{text-align:left}}
 
 /* ---------- The end, footer ---------- */
 .finale{text-align:center;display:flex;flex-direction:column;align-items:center;padding-bottom:clamp(70px,12vh,130px)}
@@ -256,7 +282,7 @@ html.anim .lost .cube{animation:drop 1s var(--spring) both;animation-delay:calc(
 /* ---------- Accessibility ---------- */
 :focus{outline:none}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 7px #fff}
-.btn:focus-visible,.motion:focus-visible,.clips button:focus-visible{box-shadow:0 0 0 7px #fff}
+.btn:focus-visible,.motion:focus-visible,.clips button:focus-visible,.cats button:focus-visible{box-shadow:0 0 0 7px #fff}
 .slot:focus-visible{outline-offset:1px;z-index:4;box-shadow:0 0 0 6px #fff}
 .foot :focus-visible{outline-color:#fff;box-shadow:0 0 0 7px #211932}
 a:focus-visible,summary:focus-visible{border-radius:10px}

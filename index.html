@@ -13,7 +13,7 @@
 <link rel="preload" href="assets/models/clips.json" as="fetch" crossorigin>
 <link rel="preload" href="assets/fonts/fraunces-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/img/tona-idle.webp" as="image" type="image/webp">
-<link rel="stylesheet" href="assets/css/style.css?v=3">
+<link rel="stylesheet" href="assets/css/style.css?v=4">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Colory">
 <meta property="og:title" content="Colory: a quiet game of colour">
@@ -25,8 +25,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <script>document.documentElement.className = 'js';</script>
 <script src="assets/js/links.js" defer></script>
-<script src="assets/js/tona.js?v=3" defer></script>
-<script src="assets/js/main.js?v=3" defer></script>
+<script src="assets/js/tona.js?v=4" defer></script>
+<script src="assets/js/main.js?v=4" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -60,7 +60,7 @@
       <img class="tona-still" src="assets/img/tona-idle.webp" width="480" height="640" alt="Tona, a small figure in a cream hood and a dress that fades from peach to lilac, standing on a pale stone.">
       <canvas id="tona-hero" class="tona-canvas" aria-hidden="true"></canvas>
     </div>
-    <p class="hint js-only">Tona looks where you point. Tap Tona for a hop.</p>
+    <p class="hint js-only">Tona looks where you point. Tap her to say hello.</p>
   </div>
 </section>
 
@@ -142,19 +142,27 @@
 <!-- ============ Orchid: meet Tona ============ -->
 <section class="sec tona-sec" id="tona" data-sky="4" aria-labelledby="tona-h">
   <div class="tona-grid">
+    <div class="tona-intro">
+      <p class="eyebrow">Chapter 5 · Orchid</p>
+      <p class="line verse"><span class="l">Petal by petal, shade by shade,</span> <span class="l">an orchid is slowly made.</span></p>
+      <h2 id="tona-h">Small, and <em>never in a hurry.</em></h2>
+      <p class="lede">Tona never says a word. Tona waves, nods, hops, dances a little and sits down to think. This is the game's own model, with the game's own animations.</p>
+    </div>
     <div class="tona-box big" id="big-tona">
       <img class="tona-still" src="assets/img/tona-idle.webp" width="480" height="640" loading="lazy" alt="Tona: a small rounded figure with a cream hood, two dark eyes, a dot on the forehead, mauve mittens and boots.">
       <canvas id="tona-big" class="tona-canvas" aria-hidden="true"></canvas>
     </div>
-    <div>
-      <p class="eyebrow">Chapter 5 · Orchid</p>
-      <p class="line verse"><span class="l">Petal by petal, shade by shade,</span> <span class="l">an orchid is slowly made.</span></p>
-      <h2 id="tona-h">Small, and <em>never in a hurry.</em></h2>
-      <p class="lede">Tona never says a word. Tona waves, nods, hops and sits down to think. This is the game's own model, with the game's own animations.</p>
-      <div class="clips js-only" id="clips" role="group" aria-label="Play one of Tona's animations"></div>
-      <p class="fine js-only">Drag Tona to turn. Tap for a hop.</p>
-      <blockquote class="quote"><p class="verse"><span class="l">The first stone glows again,</span> <span class="l">warm and bright.</span> <span class="l">Tona sits a while,</span> <span class="l">to watch the settling light.</span> <span class="l">Far off, another stone</span> <span class="l">hangs pale in the haze,</span> <span class="l">and round it a thin ribbon</span> <span class="l">of wind curls, and stays.</span></p><footer>When a chapter is restored, the story goes on. This is how Dawn ends.</footer></blockquote>
+    <div class="tona-play js-only">
+      <div class="viewer" id="viewer">
+        <div class="cats" id="cats" role="tablist" aria-label="Kinds of moves"></div>
+        <div class="clips" id="clips" role="tabpanel"></div>
+        <p class="clip-hint" id="clip-hint" aria-hidden="true"></p>
+        <div class="viewer-bar"><button type="button" class="btn small ghost" id="surprise" hidden>Surprise me</button><p class="now" id="now">Tona is on her way.</p></div>
+        <p class="sr" id="now-live" role="status"></p>
+      </div>
+      <p class="fine">Drag to turn her round. Tap her and see what she does. Leave her alone for a while and she sits down, and then nods off.</p>
     </div>
+    <blockquote class="quote"><p class="verse"><span class="l">The first stone glows again,</span> <span class="l">warm and bright.</span> <span class="l">Tona sits a while,</span> <span class="l">to watch the settling light.</span> <span class="l">Far off, another stone</span> <span class="l">hangs pale in the haze,</span> <span class="l">and round it a thin ribbon</span> <span class="l">of wind curls, and stays.</span></p><footer>When a chapter is restored, the story goes on. This is how Dawn ends.</footer></blockquote>
   </div>
 </section>
 
