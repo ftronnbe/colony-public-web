@@ -74,8 +74,9 @@ html.calm .asleep>.zzz i{opacity:.8}html.calm .zzz i:nth-child(2){transform:tran
 
 .story{width:min(34rem,100% - 32px);margin:0 auto;padding:8vh 0 9vh;text-align:center}
 h2{font:600 .78rem/1.2 var(--sans);letter-spacing:.3em;text-transform:uppercase;margin-bottom:2.4rem}
-.verse{font:400 clamp(1.25rem,1.1rem + .8vw,1.6rem)/1.45 var(--serif);margin-bottom:1.5em}
-.verse span{display:block}
+.verse{font:400 clamp(1rem,.2rem + 4.2vw,1.6rem)/1.45 var(--serif);margin-bottom:1.5em}
+.verse span{display:block;white-space:nowrap}
+.verse.lead{margin-bottom:.3em}
 /* five tiles on a stone: the two with Tona's dot stay, the three in between find their place */
 .tiles{display:inline-grid;grid-template-columns:repeat(5,2.6rem);gap:.4rem;padding:.6rem;margin:.6rem 0 2.6rem;border-radius:1rem;background:#f6e8e0;box-shadow:0 7px 0 #dec7c7,0 22px 26px -18px rgba(43,33,64,.5)}
 .tiles i{position:relative;aspect-ratio:1;border-radius:22%;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(20,8,40,.14)),var(--c);box-shadow:inset 0 -.2em .1em rgba(30,15,50,.22),inset 0 .08em 0 rgba(255,255,255,.5),0 .16em .25em -.05em rgba(43,33,64,.5);forced-color-adjust:none}
@@ -121,15 +122,16 @@ html.calm .rv,html.calm .tiles i{opacity:1!important;transform:none!important}
   <p><a class="btn" data-store hidden href="#">Download on the App Store</a><span class="soon" data-soon>Coming soon to the App Store</span></p>
 </section>
 
-<!-- Tona's story: the game's own words (Story.introLines in the app), one span per line -->
+<!-- Tona's story: the game's own words (Story.introLines in the app; source of truth: Colore docs/tona-rhymes.md), one couplet line per span, never wrapped -->
 <section class="story" aria-labelledby="story-h">
   <h2 id="story-h" class="rv">Tona’s story</h2>
-  <p class="verse rv"><span>Above the weather, drifting by,</span> <span>go little stones of sky,</span> <span>every colour resting in its place.</span></p>
-  <p class="verse rv"><span>One night a wind came through,</span> <span>careless, and the colours flew.</span></p>
-  <p class="verse rv"><span>Tona keeps the stones,</span> <span>and Tona knows where</span> <span>each colour begins and ends:</span> <span>here, and there.</span></p>
-  <p class="verse rv"><span>Everything in between is yours</span> <span>to set right, at your own pace.</span></p>
+  <p class="verse rv"><span>Above the clouds, so high,</span> <span>drift little stones of sky.</span> <span>There colours sit in rows,</span> <span>just where each colour goes.</span></p>
+  <p class="verse rv"><span>One night, a wind blew wild,</span> <span>and tossed them like a child.</span></p>
+  <p class="verse rv"><span>Tona keeps them, and knows best:</span> <span>where each starts, and comes to rest.</span></p>
+  <p class="verse rv"><span>And all between the two?</span> <span>That part is up to you.</span></p>
   <div class="tiles rv" role="img" aria-label="A stone with five tiles in a row, from coral to violet. The two end tiles carry Tona’s dot."><i class="dot" style="--c:#fb8371"></i><i style="--c:#dd8190"></i><i style="--c:#be7caa"></i><i style="--c:#a175c1"></i><i class="dot" style="--c:#846cd4"></i></div>
-  <p class="refrain rv">every colour has a place</p>
+  <p class="verse lead rv"><span>Go gently, at your own pace:</span></p>
+  <p class="refrain rv">every colour has a place.</p>
 </section>
 </main>
 
