@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Privacy policy – Colory</title>
-<meta name="description" content="What Colory, the colour puzzle for iPhone by Flipware, stores, what it sends and to whom: Apple, Google AdMob for ads, an anonymous score count, and nothing else.">
+<meta name="description" content="What Colory, the colour puzzle for iPhone by Flipware, stores, what it sends and to whom: Apple (Game Center and the optional Remove Ads purchase), Google AdMob for ads, an anonymous score count, and nothing else.">
 <meta name="theme-color" content="#fbd3bf">
 <link rel="canonical" href="https://ftronnbe.github.io/colony-public-web/privacy.html">
 <link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
@@ -30,7 +30,7 @@
   <p class="date">Effective from 4 December 2026.</p>
 </div>
 <div class="paper">
-<p class="tldr">The short version: your game is saved on your phone, with a copy in your own iCloud. Apple handles Game Center. Google shows the ads. We have no accounts and we sell nothing about you. The only thing that reaches a server of ours is an anonymous score count: which board you solved and a rough score. The daily reminders are scheduled on your phone and never touch a server.</p>
+<p class="tldr">The short version: your game is saved on your phone, with a copy in your own iCloud. Apple handles Game Center and the one optional purchase, Remove Ads. Google shows the ads, unless you buy Remove Ads. We have no accounts and we sell nothing about you. The only thing that reaches a server of ours is an anonymous score count: which board you solved and a rough score. The daily reminders are scheduled on your phone and never touch a server.</p>
 <p>Colory is a game for iPhone and iPad. This policy says what the game stores, what it sends, to whom and why, and what you can do about it.</p>
 
 <nav class="toc" aria-label="Contents">
@@ -40,6 +40,7 @@
     <li><a href="#on-your-device">What the game stores on your phone</a></li>
     <li><a href="#what-is-sent">What is sent, and to whom</a></li>
     <li><a href="#advertising">Advertising</a></li>
+    <li><a href="#purchases">Remove ads, purchases and refunds</a></li>
     <li><a href="#scores">Anonymous score statistics</a></li>
     <li><a href="#game-center">Game Center</a></li>
     <li><a href="#reminders">The daily reminder</a></li>
@@ -61,6 +62,7 @@
 <h2 id="on-your-device">What the game stores on your phone</h2>
 <ul>
 <li><strong>Your progress:</strong> which boards you have solved, your scores and moves, your day streak, your player level and XP, the tile finish you have chosen and the finishes you have unlocked, and whether you have seen the tutorial.</li>
+<li><strong>Remove Ads:</strong> whether you own it. The game asks Apple's StoreKit on your phone and remembers the answer there, so it knows at once next time. It is not stored by us anywhere else, and not in iCloud.</li>
 <li><strong>Settings:</strong> sound, music, haptics, whether the daily reminder is on and at what time, and small notes the game keeps for itself, such as when it last showed an ad (so it can keep to its limits).</li>
 </ul>
 <p>This stays in the game's own storage on your phone. A copy of your progress is also kept in your own iCloud (iCloud key-value storage, under Apple's terms), so a new phone or iPad can pick it up. It belongs to your Apple ID and we cannot see it. To turn it off: iOS Settings → your name → iCloud → Colory (or Show All Apps). Like other app data it may be included in your device's backups.</p>
@@ -69,13 +71,13 @@
 <ul>
 <li><strong>Google (AdMob):</strong> what is needed to show ads. See <a href="#advertising">Advertising</a>.</li>
 <li><strong>Our score statistics service:</strong> the first time you solve a board, the board and a rough score, with nothing that identifies you. See <a href="#scores">Anonymous score statistics</a>.</li>
-<li><strong>Apple:</strong> Game Center (leaderboards and achievements), if you are signed in. See <a href="#game-center">Game Center</a>.</li>
+<li><strong>Apple:</strong> Game Center (leaderboards and achievements), if you are signed in, and the Remove Ads purchase if you buy it. See <a href="#game-center">Game Center</a> and <a href="#purchases">purchases</a>.</li>
 <li><strong>Our bug-report backend:</strong> only from beta builds (TestFlight), and only when you send a report yourself. App Store builds have no bug reporter. See <a href="#bug-reports">Bug reports</a>.</li>
 </ul>
 <p>Nothing else. There is no analytics or tracking SDK in the game apart from Google's advertising SDK.</p>
 
 <h2 id="advertising">Advertising</h2>
-<p>The game is free and pays for itself with a few ads, shown by Google AdMob (Google Ireland Limited and Google LLC). There are three kinds:</p>
+<p>The game is free and pays for itself with a few ads, shown by Google AdMob (Google Ireland Limited and Google LLC), unless you buy Remove Ads (see <a href="#purchases">below</a>). There are three kinds:</p>
 <ul>
 <li><strong>A banner</strong> at the bottom of the screen while you are playing a board. Never on the menu or on the screen where you have just solved a board.</li>
 <li><strong>A short full-screen ad</strong> when you continue after solving a board: at most once every three boards and at most once every two minutes, never in the first three boards and never after the Daily Colour.</li>
@@ -96,6 +98,16 @@
 <li><strong>The consent message (EEA, UK and Switzerland):</strong> the first time you start the game there, it shows Google's consent message. It asks whether Google may use your data for personalised ads and measurement. You can say no; the game works the same. You can change your answer later in Settings, under Privacy choices, wherever the game offers it.</li>
 <li><strong>The tracking prompt:</strong> iOS asks once whether the game may track you ("This identifier is used to deliver more relevant ads to you."). If you decline, the advertising identifier is not shared and ads are not personalised with it. You can change this any time: iOS Settings → Privacy &amp; Security → Tracking, or turn off "Allow Apps to Request to Track" altogether.</li>
 <li><strong>No personalisation:</strong> if you decline both, you still see ads, but they are not personalised. They may be based on context, such as the game and your approximate location.</li>
+<li><strong>No ads at all:</strong> buy Remove Ads. From then on the game does not start Google's advertising SDK, so it shows no ads, no consent message and no tracking prompt, and sends nothing to Google. This also holds on a new phone once Apple confirms the purchase.</li>
+</ul>
+
+<h2 id="purchases">Remove ads, purchases and refunds</h2>
+<ul>
+<li><strong>Remove Ads</strong> is a one-time purchase (49 kr in Sweden; Apple sets the matching price elsewhere, and the game always shows the price Apple gives it). It removes the banner, the full-screen ads and the rewarded ads for good, and makes hints free. It is the game's only purchase.</li>
+<li>Payment is handled entirely by Apple through the App Store. We never see your card details, name or Apple ID. The game only learns from Apple's StoreKit, on your phone, whether you own Remove Ads; nothing about the purchase is sent to us or to Google.</li>
+<li><strong>Family Sharing:</strong> if you use Family Sharing, the members of your family group get Remove Ads too.</li>
+<li><strong>Restoring:</strong> on a new or reset phone the game usually finds the purchase by itself. If not: Settings → Restore purchases, or the Remove Ads screen → Restore purchases.</li>
+<li><strong>Refunds</strong> are handled by Apple, not by us: request one at <a href="https://reportaproblem.apple.com" rel="noopener">reportaproblem.apple.com</a>. Apple's terms decide. If a purchase is refunded, ads come back.</li>
 </ul>
 
 <h2 id="scores">Anonymous score statistics</h2>
@@ -123,6 +135,7 @@
 <h2 id="legal-bases">Legal bases (GDPR)</h2>
 <ul>
 <li><strong>Consent</strong> (Article 6(1)(a)): personalised ads, ad measurement that needs consent, the advertising identifier, and the reminder notifications you allow in iOS. You can withdraw it any time as described above, without losing anything in the game.</li>
+<li><strong>Contract</strong> (Article 6(1)(b)): delivering Remove Ads once you have bought it, and remembering on your phone that you own it.</li>
 <li><strong>Legitimate interest</strong> (Article 6(1)(f)): showing non-personalised ads to keep the game free, including the IP address and device information Google needs to deliver an ad and stop fraud; the anonymous score statistics; and bug reports from beta builds, to fix the game. You can object (see your rights).</li>
 </ul>
 
@@ -130,6 +143,7 @@
 <ul>
 <li><strong>On your phone:</strong> until you delete the game.</li>
 <li><strong>Ad data at Google:</strong> as set out in Google's policies; we do not hold it.</li>
+<li><strong>Purchases:</strong> Apple keeps the record of your purchase under its own terms; we hold no copy.</li>
 <li><strong>Score statistics:</strong> the counts are anonymous and kept for as long as the board exists. There is nothing to link back to you.</li>
 <li><strong>Bug reports:</strong> while the issue is being handled, and deleted at the latest 12 months after the report is closed. Ask and we delete yours sooner.</li>
 </ul>
@@ -147,7 +161,7 @@
 <p>Colory is not directed at children under 13. Ads are not shown or targeted differently for children, and we do not knowingly collect personal data from children. If you believe a child has sent us something, such as a bug report, contact us and we will delete it.</p>
 
 <h2 id="transfers">Transfers outside the EU</h2>
-<p>Google may process ad data in the USA and elsewhere; Google relies on the EU–US Data Privacy Framework and the EU's standard contractual clauses. Supabase, which hosts the score statistics and the beta bug reports, processes them for us under a data processing agreement and the EU's standard contractual clauses where data leaves the EU. Apple handles Game Center and iCloud under its own terms.</p>
+<p>Google may process ad data in the USA and elsewhere; Google relies on the EU–US Data Privacy Framework and the EU's standard contractual clauses. Supabase, which hosts the score statistics and the beta bug reports, processes them for us under a data processing agreement and the EU's standard contractual clauses where data leaves the EU. Apple handles Game Center, iCloud and in-app purchases under its own terms.</p>
 
 <h2 id="changes">Changes</h2>
 <p>If the game starts doing something new with data, this policy is updated first and the date at the top changes. If a change matters to you, we will say so in the game or in the update notes before it applies.</p>
