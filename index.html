@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Colory: a quiet game of colour for iPhone</title>
+<meta name="description" content="Colory is a calm 3D colour puzzle for iPhone. Swap glossy tiles until the colours flow, with Tona, the little keeper of the stone slabs.">
+<meta name="theme-color" content="#f2d3c7">
+<link rel="canonical" href="https://ftronnbe.github.io/colony-public-web/">
+<link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/fraunces-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/style.css?v=1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Colory">
+<meta property="og:title" content="Colory: a quiet game of colour">
+<meta property="og:description" content="Swap glossy tiles until the colours flow. A calm 3D colour puzzle for iPhone, with Tona.">
+<meta property="og:url" content="https://ftronnbe.github.io/colony-public-web/">
+<meta property="og:image" content="https://ftronnbe.github.io/colony-public-web/assets/img/og-image.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script src="assets/js/links.js" defer></script>
+<script src="assets/js/tona.js" defer></script>
+<script src="assets/js/main.js?v=1" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav" id="nav"><div class="wrap">
+  <a class="brand" href="./" aria-label="Colory"><img src="assets/img/favicon-32.png" srcset="assets/img/icon-192.png 2x" width="36" height="36" alt=""><span class="logo" aria-hidden="true"><span>c</span><span>o</span><span>l</span><span>o</span><span>r</span><span>y</span></span></a>
+  <span class="spacer"></span>
+  <a class="l" href="#how">How it plays</a><a class="l" href="#tona">Tona</a><a class="l" href="#try">Try it</a><a class="l" href="#faq">FAQ</a><a class="l" href="privacy.html">Privacy</a>
+</div></header>
+
+<main id="main">
+<section class="hero" aria-label="Colory">
+  <div class="geo" aria-hidden="true">
+    <i class="slab s1"></i><i class="slab s2"></i><i class="slab s3"></i>
+    <i class="tile" style="left:4%;top:88%;background:#e8788a;animation-delay:-1s"></i>
+    <i class="tile" style="left:46%;top:90%;background:#6bbf8e;animation-delay:-3s;width:5vmin;height:5vmin"></i>
+    <i class="tile" style="right:7%;top:62%;background:#4fa6c9;animation-delay:-5s"></i>
+    <i class="tile" style="right:34%;top:9%;background:#e9a24c;animation-delay:-2s;width:4.5vmin;height:4.5vmin"></i>
+  </div>
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">A quiet game of colour</p>
+      <h1>Every colour has <em>a place</em> to be.</h1>
+      <p class="lede">Colory is a calm 3D puzzle for iPhone. Pick up a glossy tile, drop it on another, and watch a gradient find its way home. No timer, no rush. Just you, the colours and a very small keeper called Tona.</p>
+      <div class="cta">
+        <a class="btn" href="#try" data-store aria-disabled="true">Coming soon to iPhone</a>
+        <a class="btn ghost" href="#try">Try a board now</a>
+      </div>
+      <p class="fine">Free to play. Made with care in Sweden.</p>
+    </div>
+    <div class="stage">
+      <div class="pedestal" aria-hidden="true"></div>
+      <canvas id="tona-hero" class="tona-canvas" role="img" aria-label="Tona, a small character in a cream hood and pink dress, standing on a stone slab"></canvas>
+      <p class="hint">Drag to turn Tona. Tap to make Tona jump.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <div class="wrap center reveal">
+    <p class="eyebrow">How it plays</p>
+    <h2>Pick it up. Put it down. <em>Breathe.</em></h2>
+    <p class="lede">A board is a shape of tiles whose colours slide smoothly between a few fixed corners. Your job is to put the rest where they belong.</p>
+  </div>
+  <div class="wrap">
+    <div class="steps">
+      <article class="step reveal"><span class="n">ONE</span><h3>Find the dots</h3><p>Tiles with a dot are anchors. They never move, and they tell you where each gradient begins and ends.</p><img src="assets/shots/tutorial.webp" width="700" height="1522" loading="lazy" alt="Colory tutorial showing a row of tiles with Tona explaining the dots"></article>
+      <article class="step reveal"><span class="n">TWO</span><h3>Swap the rest</h3><p>Lift a tile and drop it on another. They glide past each other, land with a little squash, and settle.</p><img src="assets/shots/big.webp" width="700" height="1522" loading="lazy" alt="A Colory board with warm and cool tiles waiting to be sorted"></article>
+      <article class="step reveal"><span class="n">THREE</span><h3>Hear it click</h3><p>When the last tile lands, a ripple of light runs through the board, soft notes play and the next shape builds itself.</p><img src="assets/shots/daily.webp" width="700" height="1522" loading="lazy" alt="The Daily Colour board with a tray of loose tiles above the frame"></article>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split">
+    <div class="reveal">
+      <div class="phone"><video autoplay muted loop playsinline preload="metadata" poster="assets/video/gameplay-poster.jpg" aria-label="Gameplay: tiles are swapped into a gradient, the board ripples, and Tona walks to the next one"><source src="assets/video/gameplay.mp4" type="video/mp4"></video></div>
+      <p class="center" style="margin-top:22px"><button class="btn ghost" id="vid-toggle" type="button" aria-pressed="false">Pause video</button></p>
+    </div>
+    <div class="reveal">
+      <p class="eyebrow">Watch it play</p>
+      <h2>Real tiles, <em>real depth.</em></h2>
+      <p class="lede">Colory is built in 3D, but you never have to rotate anything. The board is a tabletop seen from a gentle angle, so it reads like a flat puzzle and feels like an object you could pick up.</p>
+      <ul class="ticks">
+        <li>Glossy, bevelled tiles with real contact shadows</li>
+        <li>Springy motion that always follows your finger</li>
+        <li>Sound and haptics that make every swap feel good</li>
+        <li>Boards that assemble and scatter like a little stage set</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="tona-sec" id="tona">
+  <div class="wrap split rev">
+    <div class="tona-big reveal">
+      <div class="pedestal" aria-hidden="true"></div>
+      <canvas id="tona-big" class="tona-canvas" role="img" aria-label="Interactive 3D model of Tona"></canvas>
+    </div>
+    <div class="reveal">
+      <p class="eyebrow">Meet Tona</p>
+      <h2>The little keeper of <em>the stone slabs.</em></h2>
+      <p class="lede">Tona never says a word. Instead Tona waves, nods, hops, sits down to think and looks around when you are stuck. It is the same model, with the same animations, that lives inside the game. Go on, poke Tona.</p>
+      <div class="clips" id="clips" role="group" aria-label="Tona animations"></div>
+      <blockquote>The puzzle stays the star. Tona is just good company.</blockquote>
+    </div>
+  </div>
+</section>
+
+<section class="play" id="try">
+  <div class="wrap center reveal">
+    <p class="eyebrow">Try it</p>
+    <h2>Four corners. <em>Twenty loose tiles.</em></h2>
+    <p class="lede">The dotted tiles are fixed. Tap one tile, then another, to swap them until every row and column blends smoothly. This is a tiny taste of the real thing.</p>
+    <div class="board-wrap">
+      <div class="board" id="board" aria-label="Playable colour board"></div>
+      <div class="board-msg" id="board-msg" aria-live="polite"></div>
+      <div class="board-bar"><button class="btn ghost" id="board-reset" type="button">Shuffle again</button><button class="btn" id="board-new" type="button">New colours</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap center reveal">
+    <p class="eyebrow">Chapters</p>
+    <h2>A world that changes <em>with the light.</em></h2>
+    <p class="lede">Each chapter has its own sky, its own palette and its own mood. Sixteen chapters of fifteen boards, 240 in all, plus a new Daily Colour every day.</p>
+  </div>
+  <div class="wrap chapters">
+    <article class="chap reveal" style="background:linear-gradient(160deg,#f6d6c7,#d9a4b8 70%,#c3a0d0)"><span class="num">CHAPTER 1</span><h3>Dawn</h3><p>Warm and slow. A gentle start.</p></article>
+    <article class="chap reveal" style="background:linear-gradient(160deg,#e3f3de,#b3dcc4 65%,#9fd0d0)"><span class="num">CHAPTER 2</span><h3>Meadow</h3><p>Greens, ochres and a bit of mischief.</p></article>
+    <article class="chap reveal" style="background:linear-gradient(160deg,#d3eef0,#a9d6dc 55%,#9fb8dc)"><span class="num">CHAPTER 3</span><h3>Lagoon</h3><p>Cool water, clear heads. Trickier gradients.</p></article>
+  </div>
+</section>
+
+<section>
+  <div class="wrap center reveal">
+    <p class="eyebrow">A look around</p>
+    <h2>Screens from <em>the game.</em></h2>
+  </div>
+  <div class="rail" tabindex="0" aria-label="Screenshots">
+    <figure><img src="assets/shots/menu.webp" width="700" height="1522" loading="lazy" alt="The Colory home screen with the rainbow wordmark and a floating board"><figcaption>Home</figcaption></figure>
+    <figure><img src="assets/shots/levels.webp" width="700" height="1522" loading="lazy" alt="The Levels screen with chapters Dawn and Meadow"><figcaption>Chapters and levels</figcaption></figure>
+    <figure><img src="assets/shots/daily.webp" width="700" height="1522" loading="lazy" alt="A Daily Colour tray board"><figcaption>Daily Colour</figcaption></figure>
+    <figure><img src="assets/shots/finishes.webp" width="700" height="1522" loading="lazy" alt="The Finishes screen with tile materials such as Classic, Glaze and Crystal"><figcaption>Tile finishes</figcaption></figure>
+    <figure><img src="assets/shots/big.webp" width="700" height="1522" loading="lazy" alt="A big board in the Meadow chapter"><figcaption>Bigger boards</figcaption></figure>
+    <figure><img src="assets/shots/tutorial.webp" width="700" height="1522" loading="lazy" alt="Tona introducing the first board"><figcaption>Meeting Tona</figcaption></figure>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="center reveal"><p class="eyebrow">Inside</p><h2>Small game, <em>lots of care.</em></h2></div>
+    <div class="cards">
+      <div class="card reveal" style="--c:#e8788a"><div class="dot"></div><h3>Daily Colour</h3><p>A fresh puzzle every day, the same for everyone. Keep your streak, or don't. A gentle reminder is optional.</p></div>
+      <div class="card reveal" style="--c:#e9a24c"><div class="dot"></div><h3>Tile finishes</h3><p>Earn XP as you solve and unlock new materials: glaze, velvet, pearl, neon, crystal and more.</p></div>
+      <div class="card reveal" style="--c:#6bbf8e"><div class="dot"></div><h3>Tray boards</h3><p>Some boards give you empty slots and a tray of loose tiles to fill them from.</p></div>
+      <div class="card reveal" style="--c:#4fa6c9"><div class="dot"></div><h3>3D cube boards</h3><p>Now and then, place cubes into a shape you can turn and look at from every side.</p></div>
+      <div class="card reveal" style="--c:#8a73cf"><div class="dot"></div><h3>Hints, kindly</h3><p>Stuck? A hint lifts one tile and shows where it wants to go. Never a lecture.</p></div>
+      <div class="card reveal" style="--c:#d5b13e"><div class="dot"></div><h3>Game Center &amp; iCloud</h3><p>Leaderboards if you like, and your progress follows you between your own devices.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap" style="max-width:780px">
+    <div class="center reveal"><p class="eyebrow">Questions</p><h2>Good to <em>know.</em></h2></div>
+    <details class="reveal"><summary>Is Colory free?</summary><p>Yes. Colory is free to play and supported by a few ads: a small banner while you play, a short ad now and then between boards, and an optional ad you can watch to get an extra hint. Details are in the <a href="privacy.html#advertising">privacy policy</a>.</p></details>
+    <details class="reveal"><summary>Is there a timer or a move limit?</summary><p>No. Every board shows a par, a number of moves to aim for, but beating it is only for bragging rights. Take as long as you like.</p></details>
+    <details class="reveal"><summary>Do I need an account?</summary><p>No. Your progress lives on your phone and is mirrored to your own iCloud. Game Center is optional.</p></details>
+    <details class="reveal"><summary>Which devices does it run on?</summary><p>iPhone and iPad, iOS 18 or later. It is built to run smoothly, including at 120 Hz on ProMotion iPhones.</p></details>
+    <details class="reveal"><summary>When can I play?</summary><p>Colory is in testing and coming to the App Store soon. This page will link to it the moment it is there.</p></details>
+    <details class="reveal"><summary>I found a bug or have an idea</summary><p>Wonderful. Write to <a href="mailto:team.app.consortium@gmail.com">team.app.consortium@gmail.com</a>. Beta testers can also shake their phone inside the game to send a report with a screenshot.</p></details>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap inner">
+  <a class="logo" href="./" aria-label="Colory"><span>c</span><span>o</span><span>l</span><span>o</span><span>r</span><span>y</span></a>
+  <span class="spacer"></span>
+  <a href="privacy.html">Privacy policy</a><a href="mailto:team.app.consortium@gmail.com">Contact</a><span>© 2026 Flipware</span>
+</div></footer>
+</body>
+</html>
