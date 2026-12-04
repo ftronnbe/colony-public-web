@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ftronnbe.github.io/colony-public-web/sitemap.xml
