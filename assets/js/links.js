@@ -1,2 +1,2 @@
-// Store links. Fill in `appStore` when the game is live and every "coming soon" button becomes a download button.
-window.COLORY_LINKS = { appStore: "" };
+// Store links. Fill in `appStore` when the game is live and the "coming soon" note becomes a download button.
+window.STORE_LINKS = { appStore: "" };

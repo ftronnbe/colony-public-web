@@ -3,186 +3,140 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Colory: a quiet game of colour for iPhone and iPad</title>
-<meta name="description" content="A careless wind scattered the sky's colours across the floating stones. Colory is a calm 3D colour puzzle for iPhone and iPad: Tona marks where each colour begins and ends, and you place everything in between.">
+<title>Tona’s Stones: a quiet game of colour for iPhone and iPad</title>
+<meta name="description" content="A careless wind scattered the sky’s colours across the floating stones. Tona’s Stones is a calm colour puzzle for iPhone and iPad: Tona marks where each colour begins and ends, and you place everything in between.">
 <meta name="theme-color" content="#fbd3bf">
 <link rel="canonical" href="https://ftronnbe.github.io/colony-public-web/">
 <link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preload" href="assets/models/tona.glb" as="fetch" crossorigin>
-<link rel="preload" href="assets/models/clips.json" as="fetch" crossorigin>
 <link rel="preload" href="assets/fonts/fraunces-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/img/tona-idle.webp" as="image" type="image/webp">
-<link rel="stylesheet" href="assets/css/style.css?v=4">
+<link rel="preload" href="assets/models/tona.glb" as="fetch" crossorigin>
+<link rel="preload" href="assets/models/clips.json" as="fetch" crossorigin>
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Colory">
-<meta property="og:title" content="Colory: a quiet game of colour">
-<meta property="og:description" content="Every colour has a place. A calm 3D colour puzzle for iPhone and iPad, with Tona, keeper of the stones.">
+<meta property="og:site_name" content="Tona’s Stones">
+<meta property="og:title" content="Tona’s Stones: a quiet game of colour">
+<meta property="og:description" content="Every colour has a place. A calm colour puzzle for iPhone and iPad, with Tona, keeper of the stones.">
 <meta property="og:url" content="https://ftronnbe.github.io/colony-public-web/">
 <meta property="og:image" content="https://ftronnbe.github.io/colony-public-web/assets/img/og-image.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Tona, a small figure in a cream hood, stands under an arch of five coloured cubes on a floating stone. Colory: a quiet game of colour.">
+<meta property="og:image:alt" content="Tona, a small figure in a cream hood, stands among coloured cubes on a floating stone. Tona’s Stones: a quiet game of colour.">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tona’s Stones: a quiet game of colour">
+<meta name="twitter:description" content="Every colour has a place. A calm colour puzzle for iPhone and iPad, with Tona, keeper of the stones.">
+<style>
+/* Tona's Stones: the start page carries its own small stylesheet (privacy.html and 404.html use assets/css/style.css).
+   All text is --ink on the sky; tools/contrast.py reads the colours below and checks every pair. */
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/fraunces-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:italic;font-weight:400;font-display:swap;src:url(assets/fonts/fraunces-latin-400-italic.woff2) format("woff2")}
+:root{--ink:#2b2140;--sky-a:#fbd3bf;--sky-b:#e59bb4;--sky-glow:#fff0de;
+  --serif:"Fraunces",Georgia,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:400 1rem/1.6 var(--sans);color:var(--ink);background:var(--sky-a) linear-gradient(180deg,var(--sky-a),var(--sky-b));min-height:100vh;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+p,h1,h2{margin:0}
+[hidden]{display:none!important}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;z-index:9;font-weight:700}
+.skip:focus{left:8px}
+.sky{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:linear-gradient(180deg,var(--sky-a),var(--sky-b))}
+.sky::before{content:"";position:absolute;width:120vmax;height:120vmax;right:-45vmax;top:-70vmax;border-radius:50%;background:radial-gradient(closest-side,var(--sky-glow),transparent);opacity:.85}
+#motes{position:absolute;inset:0;width:100%;height:100%}
+
+.motion{position:fixed;z-index:5;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 8px);display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,246,240,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--ink);font:600 .8rem var(--sans);cursor:pointer}
+.motion:hover{text-decoration:underline}
+.motion i{width:9px;height:11px;border-left:3px solid;border-right:3px solid}
+.motion[aria-pressed=true] i{width:0;height:0;border:6px solid transparent;border-left:10px solid;border-right:0}
+
+.hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(env(safe-area-inset-top) + 52px) 16px 28px}
+h1{font:400 clamp(2.3rem,1.4rem + 5vw,4.2rem)/1.05 var(--serif);letter-spacing:-.01em}
+.tagline{font:500 clamp(.8rem,.7rem + .5vw,1rem)/1.3 var(--sans);letter-spacing:.3em;margin:.7em 0 0}
+/* Tona: a still picture that breathes until the model is ready, then the model itself */
+.tona{position:relative;height:58vh;height:min(58svh,540px);aspect-ratio:3/4;max-width:100%;margin:6px 0 10px;container-type:inline-size}
+.tona img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:50% 80%;transition:opacity .45s .12s}
+html.js:not(.calm) .tona img{animation:breathe 3.6s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.008,1.02)}}
+.tona canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .45s;touch-action:pan-y;cursor:grab}
+.tona canvas:active{cursor:grabbing}
+.tona canvas.ready{opacity:1}
+.has-tona>img{opacity:0;animation:none!important}
+/* asleep: three small z's drift up from her hood */
+.zzz{position:absolute;left:66%;top:52%;pointer-events:none;opacity:0;transition:opacity .6s}
+.asleep>.zzz{opacity:1}
+.zzz i{position:absolute;left:0;top:0;font:italic 400 clamp(.9rem,5.5cqw,1.6rem)/1 var(--serif);opacity:0}
+html:not(.calm) .asleep>.zzz i{animation:zzz 3.6s linear infinite}
+.zzz i:nth-child(2){animation-delay:1.2s!important}.zzz i:nth-child(3){animation-delay:2.4s!important}
+html.calm .asleep>.zzz i{opacity:.8}html.calm .zzz i:nth-child(2){transform:translate(.6em,-1em)}html.calm .zzz i:nth-child(3){transform:translate(1.2em,-2em) scale(1.2)}
+@keyframes zzz{0%{transform:translate(0,0) scale(.6);opacity:0}18%{opacity:.85}70%{opacity:.6}100%{transform:translate(1.5em,-3.2em) scale(1.25);opacity:0}}
+.soon,.btn{display:inline-flex;align-items:center;min-height:46px;padding:.5em 1.3em;border-radius:999px;font:600 .95rem var(--sans)}
+.soon{border:1.5px dashed var(--ink)}
+.btn{background:var(--ink);color:#fff;text-decoration:none}
+
+.story{width:min(34rem,100% - 32px);margin:0 auto;padding:8vh 0 9vh;text-align:center}
+h2{font:600 .78rem/1.2 var(--sans);letter-spacing:.3em;text-transform:uppercase;margin-bottom:2.4rem}
+.verse{font:400 clamp(1.25rem,1.1rem + .8vw,1.6rem)/1.45 var(--serif);margin-bottom:1.5em}
+.verse span{display:block}
+/* five tiles on a stone: the two with Tona's dot stay, the three in between find their place */
+.tiles{display:inline-grid;grid-template-columns:repeat(5,2.6rem);gap:.4rem;padding:.6rem;margin:.6rem 0 2.6rem;border-radius:1rem;background:#f6e8e0;box-shadow:0 7px 0 #dec7c7,0 22px 26px -18px rgba(43,33,64,.5)}
+.tiles i{position:relative;aspect-ratio:1;border-radius:22%;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(20,8,40,.14)),var(--c);box-shadow:inset 0 -.2em .1em rgba(30,15,50,.22),inset 0 .08em 0 rgba(255,255,255,.5),0 .16em .25em -.05em rgba(43,33,64,.5);forced-color-adjust:none}
+.tiles .dot::after{content:"";position:absolute;inset:40%;border-radius:50%;background:rgba(27,16,45,.55)}
+.refrain{font:italic 400 clamp(1.7rem,1.3rem + 2.2vw,2.6rem)/1.15 var(--serif)}
+/* the story rises in softly as it is reached (only once main.js is running: html.rise) */
+html.rise .rv{opacity:0;transform:translateY(16px);transition:opacity 1s ease,transform 1s cubic-bezier(.2,.7,.2,1)}
+html.rise .rv.in{opacity:1;transform:none}
+html.rise .tiles i:not(.dot){transition:transform 1.1s cubic-bezier(.3,1.4,.45,1) .25s}
+html.rise .tiles:not(.in) i:nth-child(2){transform:translate(190%,-70%) rotate(24deg)}
+html.rise .tiles:not(.in) i:nth-child(3){transform:translate(-120%,55%) rotate(-18deg)}
+html.rise .tiles:not(.in) i:nth-child(4){transform:translate(-95%,-80%) rotate(12deg)}
+
+footer{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 10px;padding:0 16px calc(22px + env(safe-area-inset-bottom));font-size:.9rem}
+footer a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}
+
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 7px #fff;border-radius:10px}
+/* Less motion: asked for by the system, or by the Pause motion button */
+html.calm *,html.calm *::before,html.calm *::after{animation:none!important;transition-duration:.01ms!important;transition-delay:0s!important}
+html.calm .rv,html.calm .tiles i{opacity:1!important;transform:none!important}
+@media(prefers-reduced-motion:reduce){html:not(.js) *{animation:none!important;transition:none!important}}
+@media(forced-colors:active){.sky{display:none}body{background:Canvas}.soon,.btn,.tiles,.tiles i{border:2px solid CanvasText}.tiles .dot::after{background:CanvasText}}
+@media print{.sky,.motion{display:none}body{background:#fff}}
+</style>
 <script>document.documentElement.className = 'js';</script>
 <script src="assets/js/links.js" defer></script>
-<script src="assets/js/tona.js?v=4" defer></script>
-<script src="assets/js/main.js?v=4" defer></script>
+<script src="assets/js/main.js?v=5" defer></script>
+<script src="assets/js/tona.js?v=5" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="sky" aria-hidden="true"><canvas id="motes"></canvas></div>
-
-<header class="nav" id="nav">
-  <a class="brand" href="./" aria-label="Colory, start page"><img src="assets/img/icon-192.png" width="36" height="36" alt=""><span class="logo" aria-hidden="true"><span>c</span><span>o</span><span>l</span><span>o</span><span>r</span><span>y</span></span></a>
-  <nav aria-label="On this page" class="nav-links">
-    <a href="#story">Story</a><a href="#try">Try it</a><a href="#tona">Tona</a><a href="privacy.html">Privacy</a>
-  </nav>
-  <button type="button" class="motion" id="motion" aria-pressed="false" hidden><span class="motion-ico" aria-hidden="true"></span><span class="motion-txt">Pause motion</span></button>
-</header>
+<button type="button" class="motion" id="motion" aria-pressed="false" hidden><i aria-hidden="true"></i><span>Pause motion</span></button>
 
 <main id="main">
-
-<!-- ============ Dawn: Tona ============ -->
-<section class="hero" id="top" data-sky="0" aria-labelledby="hero-h">
-  <div class="hero-text">
-    <h1 id="hero-h"><span class="logo big" role="img" aria-label="Colory"><span>c</span><span>o</span><span>l</span><span>o</span><span>r</span><span>y</span></span> <span class="tagline">a quiet game of colour</span></h1>
-    <p class="display">Every colour has <em>a place.</em></p>
-    <p class="verse lede"><span class="l">One night a careless wind let fly</span> <span class="l">the colours of the stones of sky.</span> <span class="l">Tona's dot marks start and end;</span> <span class="l">the in-between is yours to mend.</span></p>
-    <div class="cta">
-      <a class="btn" href="#story">Follow Tona</a>
-      <a class="btn store" data-store hidden href="#">Download on the App Store</a>
-      <span class="soon" data-soon>Coming soon to the App Store</span>
-    </div>
-    <p class="fine">A calm 3D puzzle for iPhone and iPad. Free to play, no account needed.</p>
+<section class="hero" aria-labelledby="name">
+  <h1 id="name">Tona’s Stones</h1>
+  <p class="tagline">a quiet game of colour</p>
+  <div class="tona" id="tona-box">
+    <img src="assets/img/tona-idle.webp" width="480" height="640" alt="Tona, a small figure in a cream hood and a dress that fades from peach to lilac, standing on a pale stone.">
+    <canvas id="tona" aria-hidden="true"></canvas>
   </div>
-  <div class="hero-scene">
-    <div class="tona-box" id="hero-tona">
-      <img class="tona-still" src="assets/img/tona-idle.webp" width="480" height="640" alt="Tona, a small figure in a cream hood and a dress that fades from peach to lilac, standing on a pale stone.">
-      <canvas id="tona-hero" class="tona-canvas" aria-hidden="true"></canvas>
-    </div>
-    <p class="hint js-only">Tona looks where you point. Tap her to say hello.</p>
-  </div>
+  <p><a class="btn" data-store hidden href="#">Download on the App Store</a><span class="soon" data-soon>Coming soon to the App Store</span></p>
 </section>
 
-<!-- ============ Tona's story (the game's own words) ============ -->
-<section class="story" id="story" aria-labelledby="story-h">
-  <header class="sec-head">
-    <p class="eyebrow">Tona's story</p>
-    <h2 id="story-h">Tona, <em>keeper of the stones</em></h2>
-  </header>
-  <div class="story-grid">
-    <ol class="beats">
-      <li class="beat" data-beat="0" data-sky="0"><p class="verse"><span class="l">Above the weather, drifting by,</span> <span class="l">are slabs of pale stone: pieces of sky.</span> <span class="l">There every colour has a place</span> <span class="l">between two neighbours, left and right,</span> <span class="l">at rest, the way dusk fills the space</span> <span class="l">between the day and night.</span></p></li>
-      <li class="beat" data-beat="1" data-sky="pale"><p class="verse"><span class="l">One night a careless wind came through.</span> <span class="l">It lifted the colours, as winds will,</span> <span class="l">set them down where it liked, and blew</span> <span class="l">away. The sky went pale and still.</span></p></li>
-      <li class="beat" data-beat="2" data-sky="pale"><p class="verse"><span class="l">Tona keeps the stones. Tona is small</span> <span class="l">and never in a hurry at all,</span> <span class="l">and certain of two things only: where</span> <span class="l">a colour begins, and where it ends.</span> <span class="l">Those tiles get Tona's dot, and there</span> <span class="l">they stay, whatever the wind intends.</span></p></li>
-      <li class="beat" data-beat="3" data-sky="pale"><p class="verse"><span class="l">Everything else lies in between,</span> <span class="l">and that is where you come in:</span> <span class="l">move the tiles gently, until they lean,</span> <span class="l">each shade on the next. Begin.</span></p></li>
-      <li class="beat" data-beat="4" data-sky="0"><p class="verse"><span class="l">Every board you finish sends</span> <span class="l">its colours drifting back up high.</span> <span class="l">Chapter by chapter, the paleness ends,</span> <span class="l">and colour fills the sky.</span></p></li>
-    </ol>
-    <div class="stage" id="stage" data-beat="4">
-      <svg class="wind" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M-20 190 C 80 120, 150 240, 240 160 S 380 90, 430 130"/><path pathLength="1" d="M-20 240 C 90 200, 170 290, 260 220 S 370 170, 430 200"/></svg>
-      <div class="stone-wrap">
-        <div class="tona-box small" id="stage-tona">
-          <img class="tona-still" src="assets/img/tona-idle.webp" width="480" height="640" alt="" loading="lazy">
-          <canvas id="tona-stage" class="tona-canvas" aria-hidden="true"></canvas>
-        </div>
-        <div class="boardbox" id="rowbox" style="--ar:2.9">
-          <canvas class="board-canvas" aria-hidden="true"></canvas>
-          <div class="slots" id="rowboard" role="group" aria-label="A stone with a row of five tiles, from coral to violet. The two end tiles carry Tona's dot and never move."><i class="tile anchor" style="--c:#fb8371"></i><i class="tile" style="--c:#dd8190"></i><i class="tile" style="--c:#be7caa"></i><i class="tile" style="--c:#a175c1"></i><i class="tile anchor" style="--c:#846cd4"></i></div>
-        </div>
-      </div>
-      <p class="stage-msg" id="row-msg" role="status"></p>
-      <div class="stage-bar js-only"><button type="button" class="btn small ghost" id="row-again" hidden>Let the wind in again</button></div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ Lagoon: three kinds of stone ============ -->
-<section class="sec" id="try" data-sky="2" aria-labelledby="try-h">
-  <header class="sec-head">
-    <p class="eyebrow">Chapter 3 · Lagoon</p>
-    <p class="line verse"><span class="l">Shallow blue and deep blue-green,</span> <span class="l">and every water in between.</span></p>
-    <h2 id="try-h">Now a <em>whole board.</em></h2>
-    <p class="lede">This is a real board from the game. The tiles with a dot are fixed. Swap the others until every row and every column blends smoothly.</p>
-  </header>
-  <div class="play">
-    <div class="boardbox" id="swapbox" style="--ar:.86;--max:440px">
-      <canvas class="board-canvas" aria-hidden="true"></canvas>
-      <div class="slots" id="swapboard" role="group" aria-label="Playable colour board, five tiles wide and six tall" aria-describedby="swap-help"></div>
-    </div>
-    <p class="board-msg" id="swap-msg" role="status">These little boards need JavaScript. The rest of the page does not.</p>
-    <div class="board-bar js-only">
-      <button class="btn small ghost" id="swap-labels" type="button" aria-pressed="false">Show letters and numbers</button>
-      <button class="btn small ghost" id="swap-reset" type="button">Shuffle again</button>
-    </div>
-    <p class="help js-only" id="swap-help">Tap one tile, then another, to swap them; with a mouse you can also drag. With a keyboard: arrow keys move between tiles, Enter or Space picks one up and puts it down. If colours are hard to tell apart, turn on letters and numbers: each tile then shows its home, such as B3 for column B, row 3.</p>
-  </div>
-
-  <div class="kinds">
-    <div class="kind">
-      <h3>Tray boards</h3>
-      <p>Some stones start empty, with the loose tiles waiting in a tray. Pick a tile, then the slot where it belongs.</p>
-      <div class="boardbox" id="traybox" style="--ar:.62;--max:230px">
-        <canvas class="board-canvas" aria-hidden="true"></canvas>
-        <div class="slots" id="trayboard" role="group" aria-label="Playable tray board: a tray of five loose tiles above a stone of three by three slots"></div>
-      </div>
-      <p class="board-msg small" id="tray-msg" role="status"></p>
-      <div class="board-bar js-only"><button class="btn small ghost" id="tray-reset" type="button">Empty it again</button></div>
-    </div>
-    <div class="kind">
-      <h3>Cube boards</h3>
-      <p>Now and then the colours run in three directions, and the shape turns to show every side. Drag this one, or use the buttons.</p>
-      <div class="cubebox js-only">
-        <canvas id="cube" class="cube-canvas" role="img" aria-label="A cube of twenty-seven smaller cubes whose colours blend in all three directions: blues and greens on top, gold and red underneath."></canvas>
-      </div>
-      <div class="board-bar js-only"><button class="btn small ghost" id="cube-left" type="button">Turn left</button><button class="btn small ghost" id="cube-right" type="button">Turn right</button></div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ Orchid: meet Tona ============ -->
-<section class="sec tona-sec" id="tona" data-sky="4" aria-labelledby="tona-h">
-  <div class="tona-grid">
-    <div class="tona-intro">
-      <p class="eyebrow">Chapter 5 · Orchid</p>
-      <p class="line verse"><span class="l">Petal by petal, shade by shade,</span> <span class="l">an orchid is slowly made.</span></p>
-      <h2 id="tona-h">Small, and <em>never in a hurry.</em></h2>
-      <p class="lede">Tona never says a word. Tona waves, nods, hops, dances a little and sits down to think. This is the game's own model, with the game's own animations.</p>
-    </div>
-    <div class="tona-box big" id="big-tona">
-      <img class="tona-still" src="assets/img/tona-idle.webp" width="480" height="640" loading="lazy" alt="Tona: a small rounded figure with a cream hood, two dark eyes, a dot on the forehead, mauve mittens and boots.">
-      <canvas id="tona-big" class="tona-canvas" aria-hidden="true"></canvas>
-    </div>
-    <div class="tona-play js-only">
-      <div class="viewer" id="viewer">
-        <div class="cats" id="cats" role="tablist" aria-label="Kinds of moves"></div>
-        <div class="clips" id="clips" role="tabpanel"></div>
-        <p class="clip-hint" id="clip-hint" aria-hidden="true"></p>
-        <div class="viewer-bar"><button type="button" class="btn small ghost" id="surprise" hidden>Surprise me</button><p class="now" id="now">Tona is on her way.</p></div>
-        <p class="sr" id="now-live" role="status"></p>
-      </div>
-      <p class="fine">Drag to turn her round. Tap her and see what she does. Leave her alone for a while and she sits down, and then nods off.</p>
-    </div>
-    <blockquote class="quote"><p class="verse"><span class="l">The first stone glows again,</span> <span class="l">warm and bright.</span> <span class="l">Tona sits a while,</span> <span class="l">to watch the settling light.</span> <span class="l">Far off, another stone</span> <span class="l">hangs pale in the haze,</span> <span class="l">and round it a thin ribbon</span> <span class="l">of wind curls, and stays.</span></p><footer>When a chapter is restored, the story goes on. This is how Dawn ends.</footer></blockquote>
-  </div>
-</section>
-
-<!-- ============ Halo ============ -->
-<section class="finale" id="end" data-sky="15" aria-labelledby="end-h">
-  <p class="eyebrow">Chapter 16 · Halo</p>
-  <p class="line verse"><span class="l">Round the sky and back, and then:</span> <span class="l">every colour, home again.</span></p>
-  <h2 id="end-h"><em>every colour has a place</em></h2>
-  <div class="cta center">
-    <a class="btn store" data-store hidden href="#">Download on the App Store</a>
-    <span class="soon" data-soon>Coming soon to the App Store</span>
-  </div>
+<!-- Tona's story: the game's own words (Story.introLines in the app), one span per line -->
+<section class="story" aria-labelledby="story-h">
+  <h2 id="story-h" class="rv">Tona’s story</h2>
+  <p class="verse rv"><span>Above the weather, drifting by,</span> <span>go little stones of sky,</span> <span>every colour resting in its place.</span></p>
+  <p class="verse rv"><span>One night a wind came through,</span> <span>careless, and the colours flew.</span></p>
+  <p class="verse rv"><span>Tona keeps the stones,</span> <span>and Tona knows where</span> <span>each colour begins and ends:</span> <span>here, and there.</span></p>
+  <p class="verse rv"><span>Everything in between is yours</span> <span>to set right, at your own pace.</span></p>
+  <div class="tiles rv" role="img" aria-label="A stone with five tiles in a row, from coral to violet. The two end tiles carry Tona’s dot."><i class="dot" style="--c:#fb8371"></i><i style="--c:#dd8190"></i><i style="--c:#be7caa"></i><i style="--c:#a175c1"></i><i class="dot" style="--c:#846cd4"></i></div>
+  <p class="refrain rv">every colour has a place</p>
 </section>
 </main>
 
-<footer class="foot">
-  <a class="logo light" href="./" aria-label="Colory, start page"><span>c</span><span>o</span><span>l</span><span>o</span><span>r</span><span>y</span></a>
-  <p>A quiet game of colour, made by Flipware in Sweden.</p>
-  <nav aria-label="Footer"><a href="privacy.html">Privacy policy</a><a href="mailto:team.app.consortium@gmail.com">Contact</a></nav>
-  <p class="copy">© 2026 Flipware</p>
+<footer>
+  <a href="privacy.html">Privacy policy</a>
+  <a href="mailto:team.app.consortium@gmail.com">Contact</a>
+  <span>© 2026 Flipware</span>
 </footer>
 </body>
 </html>

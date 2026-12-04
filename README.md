@@ -1,7 +1,7 @@
-# Colory: the website
+# Tona’s Stones: the website
 
-Public site for **Colory**, the iPhone and iPad colour puzzle by Flipware (bundle id `com.filip.colory`): the start page and the privacy policy.
-Plain HTML, CSS and JavaScript, published with GitHub Pages from `main`, folder `/` (root). There is no build step for the pages: what is in the repo is what is served.
+Public site for **Tona’s Stones**, the iPhone and iPad colour puzzle by Flipware (bundle id `com.filip.colory`): a very small start page and the privacy policy.
+Plain HTML, CSS and JavaScript, published with GitHub Pages from `main`, folder `/` (root). There is no build step for the pages: what is in the repo is what is served. (The repo and the URL keep their old name, `colony-public-web`.)
 
 Live: <https://ftronnbe.github.io/colony-public-web/>
 
@@ -12,87 +12,75 @@ Live: <https://ftronnbe.github.io/colony-public-web/>
 
 ## What the start page is
 
-One short page, one sky that cross-fades through the game's chapter palettes as you scroll.
+Two phone screens, one soft sky, nothing else.
 
-1. **Tona** (hero): the game's own rigged model on her stone, with the story's premise.
-2. **Tona's story**: the five stanzas of `Story.paragraphs` (`Colory/Model/Story.swift` in the app repo), word for word and line for line. A sticky stage acts each one out on a real row of tiles: colours in order, the wind scatters them and the sky goes pale, Tona arrives and marks the two end tiles with a dot, the reader puts the three tiles in between back, the colours float up and the sky fills again.
-3. **Three kinds of stone**: a playable swap board (a real board from the Lagoon chapter), a small playable tray board, and a cube of colours to turn.
-4. **Meet Tona**: all 47 of her clips, in six small groups (Calm, Feelings, Celebrate, Move, Rest, Play with her), and a "Surprise me" button.
-5. **The end**: the story's refrain, the "coming soon" note, and the footer with the privacy policy.
+1. **Tona** on her stone (the game's own rigged model, alive), the name, "a quiet game of colour" and the "Coming soon to the App Store" note.
+2. **Tona's story**: the five short rhymed pieces the game shows at first launch (`Story.introLines` in `Colory/Model/Story.swift` in the app repo), word for word and line for line, rising in softly one after another as they are reached; five CSS tiles settle into a row; the last piece is the refrain, "every colour has a place". Then the footer: privacy policy, contact, © 2026 Flipware.
 
-**The words are the game's.** Every verse on the page (the premise, the five stanzas, the chapter lines for Lagoon, Orchid and Halo, the way Dawn ends, the refrain) is copied from `Story.swift`. When the story changes in the app, change it here too, keeping one `<span class="l">` per line.
+No chapters, no boards to play, no clip viewer, no feature list. Keep it that way: if something is added, something else goes.
+
+**The words are the game's.** When the story changes in the app, change it here too, keeping one `<span>` per line. The name is set as a plain wordmark in the display serif until a logo is chosen.
 
 ## Files
-- `index.html`, `privacy.html`, `404.html`: the pages. The policy mirrors what the app does (AdMob, anonymous score stats, Game Center, iCloud, local reminders, TestFlight-only bug reports): **update it first when the app changes**, and keep its section ids (`#advertising`, `#scores`, ...).
-- `assets/css/style.css`, `assets/js/main.js`: layout, the sky, the board logic (a real `<button>` over every slot), the story's beats. Progressive enhancement only: all reading content works without JavaScript.
-- `assets/js/tona.js`: the 3D part, bundled from `tools/site3d.src.js` (three.js, GLTFLoader, the meshopt decoder, Tona's viewer, the stones). One shared WebGL renderer draws every visible view (three Tonas, three boards, the cube) and copies each into a 2D canvas; views that are off screen or have nothing moving are not drawn.
-- `assets/js/links.js`: put the App Store URL in `appStore` and every "Coming soon to the App Store" chip becomes a "Download on the App Store" button.
-- `assets/models/tona.glb`: Tona's mesh, skeleton, texture and the idle clip, meshopt-compressed (246 kB; the game's file is 2.96 MB). `assets/models/clips/NAME.bin`: every other clip in a small file of its own (4 to 44 kB, 795 kB for all 46), fetched the first time it is needed. `assets/models/clips.json`: the clip catalogue (see below).
-- `assets/img/tona-idle.webp`: the picture shown while the model loads (8 kB). It is a frame of the viewer itself, taken at `poster.time` of the idle clip, and the model starts its idle at that same moment, so the cross-fade does not jump. Until then the picture breathes (CSS).
-- `assets/img/tona.webp`, the isometric SVG in `privacy.html` and `404.html`: the older still art, kept for those two pages.
-- `assets/fonts`: Fraunces and DM Sans, self-hosted, SIL OFL (licences alongside).
+- `index.html`: the start page, with its own small stylesheet inline (no render-blocking requests).
+- `privacy.html`, `404.html`: the plain pages, styled by `assets/css/style.css`. The policy mirrors what the app does (AdMob, the Remove Ads purchase, anonymous score stats, Game Center, iCloud, local reminders, TestFlight-only bug reports): **update it first when the app changes**, and keep its section ids (`#advertising`, `#purchases`, `#scores`, ...).
+- `assets/js/main.js`: the motion switch, the story's reveal, the motes in the sky, Tona's idle life and taps. Progressive enhancement only: everything reads without JavaScript.
+- `assets/js/tona.js`: the 3D part, bundled and minified from `tools/site3d.src.js` (the parts of three.js that one lit, shadowed, skinned mesh needs, the meshopt decoder, a 60-line reader for `tona.glb` instead of GLTFLoader, Tona's viewer). One WebGL canvas; it only draws while it is on screen and something moves.
+- `assets/js/links.js`: put the App Store URL in `appStore` and "Coming soon to the App Store" becomes a "Download on the App Store" button.
+- `assets/models/tona.glb`: Tona's mesh, skeleton, texture (WebP) and the idle clip, meshopt-compressed (188 kB; the game's file is 2.96 MB). `assets/models/clips/NAME.bin`: the 20 other clips the page plays, each in a small file of its own (5 to 39 kB), fetched the first time it is needed. `assets/models/clips.json`: the clip catalogue.
+- `assets/img/tona-idle.webp`: the picture shown while the model loads and when there is no JavaScript or no WebGL (7 kB). It is a frame of the viewer itself, taken at `poster.time` of the idle clip, and the model starts its idle at that same moment, so the cross-fade does not jump. Until then the picture breathes (CSS).
+- `assets/img/tona.webp` and the isometric SVGs: the still art of `privacy.html` and `404.html`. `assets/img/og-image.jpg`: the share picture (1200 x 630).
+- `assets/fonts`: Fraunces 400, upright and italic, self-hosted, SIL OFL (licence alongside). Everything else is set in the system's sans-serif.
 - No requests go to any other host: no CDN, no web fonts service, no analytics, no cookies. (The motion switch remembers its state in `localStorage`.)
 
-## The stones
+## Weight
 
-Boards are drawn with three.js so that they look like the game's: rounded, bevelled blocks with a clear coat, the thin bright line down the left of every tile and the soft sheen above it, dotted tiles sunk a little into the slab, soft wells and shadows on a cream stone, a camera tilted 20 degrees from overhead. A picked tile rises on a spring, grows a touch and its neighbours dip; a dropped tile squashes and settles; a solved board ripples from the last tile.
-
-The page never depends on the drawing. `main.js` keeps a `<button>` over every slot (label with position and colour name, `aria-pressed`, arrow keys, Enter or Space, the letters-and-numbers mode), and asks the drawing where each slot is on the canvas. Without WebGL the same buttons are styled as flat CSS tiles (`.boardbox.flat`); without JavaScript the story's row is five still tiles.
-
-Board colours are real: `tools/levels/N.txt` are solved boards dumped from a Debug build of the game with the `-dumpcolors N` launch flag,
-
-```sh
-xcrun simctl launch --console-pty $SIM com.filip.colory -noads -seen -dumpcolors 30 | grep '^COL' > tools/levels/30.txt
-python3 tools/gen_boards.py     # prints the BOARDS line for assets/js/main.js (between the gen:boards markers)
-```
+A first visit transfers about 400 kB (gzip for text, as GitHub Pages serves it): `tona.js` 141 kB, `tona.glb` 188 kB, two fonts 41 kB, the placeholder 7 kB, HTML with its CSS 4 kB, `main.js` 4 kB, the catalogue 2 kB, the favicon 2 kB, and one greeting clip (11 or 19 kB). The whole site is about 1.4 MB on disk, tools and tests included.
 
 ## Tona
 
-She is the game's own model with the game's own 47 clips (`Colory/Tona/tona.glb` and `assets/meshy/TONA_CLIPS.md` in the app repo). A first visit loads the base model and one greeting clip; everything else comes when it is wanted.
+She is the game's own model (`Colory/Tona/tona.glb` and `assets/meshy/TONA_CLIPS.md` in the app repo) with 21 of the game's 47 clips: the ones her idle life here uses.
 
-### What she does, and where
+| Use | Clips |
+|---|---|
+| Resting | `idle` (inside `tona.glb`; the game's `idle_calm`) |
+| Fidgets, every 5 to 14 seconds | `idle_shift`, `idle_sway`, `look_around`, `stretch`, `hand_rub`, `scratch_head`, `listen`, `wave` |
+| Hello when the page opens | `wave` or `big_wave` |
+| A tap | `hop`, `hop_cheer`, `thumbs_up`, `heart`, `big_wave`, `cheer`; five quick taps: `dance_joy` |
+| Left alone | `sit` (40 s), `lie_down` (70 s), `sleep` (92 s, with three small z's); woken by `wake_up`, `stand_up`, `hop` |
 
-- **Everywhere: idle life** (`life()` in `main.js`). Left alone she rests in a quiet idle and every 5 to 14 seconds does something small: shifts her weight, sways, looks around, glances, stretches, rubs her hands, scratches her hood, listens, looks behind her, waves (weighted, never the same twice in a row). When nobody has touched the page for 40 seconds she sits down, at 70 she lies back, at 92 she is asleep with three small z's; any pointer, tap, key or scroll wakes her (wake up, stand up, a hop). It all runs on the animation's own clock, so it stops while she is off screen, while the tab is hidden and while motion is paused, and it never interrupts a drag or another clip.
-- **Hero**: a wave or a big wave when the page opens, then the idle life. Tap her for something happy (hop, cheer, heart, thumbs up...; five quick taps and she dances). Dragging turns the stone with her on it.
-- **The story**: she strolls in over the stones when the text says "never in a hurry at all", turns to face the reader (`turn_right`, by exactly its `turn`), nods, and the two dots fly to the end tiles; at "that is where you come in" she leans in to listen; while the reader plays she glances at the board, with a small yes for a tile that lands at home and a shrug for a swap that helps nothing; a hop and a cheer when the row is solved; at the last stanza she sits to watch the colours go, then is up again with a hop and a cheer.
-- **Meet Tona**: tabs for the six groups (arrow keys move between them), a real button for every clip (`aria-pressed`, a one-line description on hover and focus, a "Now: ..." line, and a polite live region for what the visitor started), a spinner while a group or a clip is being fetched and a retry mark if it could not be. Loops return to the idle after a while.
-- **Paused motion** (the header switch, or the system's reduced-motion setting): nothing moves by itself, no idle life, no ladder; the buttons show each clip as a still pose.
-
-### Walking without sliding
-
-Tona never slides. When a clip travels (`stride` in the catalogue, taken from the game's measured foot speed) she stays where she is and the stones pass under her feet at exactly that speed: new slabs fade in ahead, old ones fade out behind (the canvas edges are masked while this goes on), and she only stops where both feet are well on a stone, which then drifts back to the middle of the picture with her on it. Clips that barely travel (`tightrope`, `excited_walk`) stay on the spot. The turn clips turn her by their measured angle; in the hero and the viewer the picture then swings slowly round so that she faces the visitor again (the stone turns with her, so nothing slides).
+- **Idle life** (`life()` in `main.js`): weighted fidgets, never the same twice in a row; the sleep ladder; any pointer, tap, key or scroll wakes her. It runs on the animation's own clock, so it stops while she is off screen, while the tab is hidden and while motion is paused, and it never interrupts a drag or another clip. `__tona.lives[0].log` in the console lists what she has done.
+- **Dragging** turns the stone with her on it. **The head** follows the pointer as a small extra turn applied after the animation, shared by neck and head, clamped to 55 degrees of yaw and 25 of pitch, on a critically damped spring, blended out during clips marked `head`; what the clip itself does with the head is measured every frame and the follow may only add what is left of 70 degrees in total, so the head never ends up over the shoulder. On a touch screen she glances at the last tap. The offset is taken off the bones again before every animation step (three.js only rewrites a bone when its animated value changes; an offset left on a held pose would be added again every frame).
+- **Grounding.** For every clip `clips.json` says how far the lowest point of the posed, skinned body is from the floor, sampled along the clip: `ground: { step, min, end, face, curve }`, in fractions of the standing height. The model is raised only while it would sink and lowered if a clip never touches the floor; time in the air (a hop) is left alone. During a cross-fade the lowest point of the skin is measured live and put where the two clips, by weight, say it should be. `face` is the clip's heading, taken out so that every clip faces the visitor.
+- **Paused motion** (the switch in the corner, or the system's reduced-motion setting): nothing moves by itself. Tona holds a still pose of the idle, no hello, no idle life, no reactions; the story is simply there; the motes and the placeholder stand still.
 
 ### The catalogue: `assets/models/clips.json`
 
-One entry per clip, in the order of the buttons: `file` (null for the clip inside `tona.glb`), `label`, `hint`, `cat`, `duration`, `loop`, `hold` (a one-shot that stays in its last pose, like sit), `head` (the head is part of the performance: no head-follow), `low` (a floor pose: longer blends), `then` (what follows a one-shot, default idle), `fade`, `seam` (a loop that does not close: it is cross-faded onto a second copy of itself), `stride`, `turn`, `bytes`, `ground` and, for reference, the game catalogue's own `groundOffset`. The page's `idle` is the game's `idle_calm`, and the game's `idle` (she twists right round to look behind her every four seconds) is `look_back` here: `game` records the game's name where it differs.
-
-- **Grounding.** For every clip the page knows how far the lowest point of the posed, skinned body (feet when standing, seat when sitting, hood and back when lying) is from the floor, sampled along the clip: `ground: { step, min, end, face, curve }`, in fractions of the standing height. The model is raised only while it would sink and lowered if a clip never touches the floor; time in the air (a jump) is left alone. During a cross-fade the body is in neither pose, so for as long as the fade lasts the lowest point of the skin is measured live and put where the two clips, by weight, say it should be. `face` is the clip's heading, taken out so that every clip faces where its view says. The stone is part of her 3D scene, so its top and her floor are the same plane.
-- **The head** follows the pointer as a small extra turn applied after the animation, in the character's space, shared by neck and head, clamped to 55 degrees of yaw and 25 of pitch, on a critically damped spring, and blended out during clips marked `head`. What the clip itself does with the head (its turn against the chest) is measured every frame and the follow may only add what is left of 70 degrees in total, so the head never ends up over the shoulder. On a touch screen it glances at the last tap and now and then at what is beside her. The offset is taken off the bones again before every animation step (three.js only rewrites a bone when its animated value changes, so on a held pose an offset left in place would be added again every frame: this once made her head spin while sitting).
+One entry per clip: `file` (null for the clip inside `tona.glb`), `duration`, `loop`, `hold` (a one-shot that stays in its last pose, like sit), `head` (the head is part of the performance: no head-follow), `low` (a floor pose: longer blends), `then` (what follows a one-shot, default idle), `fade`, `bytes`, `ground`, and `game` (the clip's name in the game where it differs).
 
 ### The model pipeline
 
 ```sh
-# once, in any scratch folder: npm i three esbuild @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer
-sh tools/build.sh /path/to/scratch . model /path/to/Colory/Tona/tona.glb /path/to/Colory/assets/meshy/tona_clips.json
+# once, in any scratch folder: npm i three@0.170.0 esbuild @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer   (and: pip install pillow)
+sh tools/build.sh /path/to/scratch . model /path/to/Colory/Tona/tona.glb     # assets/models: tona.glb, clips/*.bin, clips.json
 sh tools/build.sh /path/to/scratch .          # assets/js/tona.js, when tools/site3d.src.js (or what it imports) changed
 ```
 
-`tools/split_model.mjs` writes `tona.glb` (gltf-transform: the base model with the idle clip, meshopt), every other clip as `clips/NAME.bin` and `clips.json`. A clip file (`tools/clipcodec.mjs`) is the clip sampled 30 times a second: a quaternion per bone and frame as four 16-bit numbers, the hips' position as three, both run through the meshopt attribute coder that the page already carries for the model. The script reads the clips with three.js (the page's own loader), poses the real skin with them to measure every ground curve, heading and turn (`tools/tonakit.mjs`, the same code the page uses), checks the stored clip against the source (the worst bone at the worst frame is off by 0.003 degrees) and takes `footUPS` and `turnDegrees` from the game's catalogue, failing if a measured turn disagrees.
+`tools/split_model.mjs` writes `tona.glb` (gltf-transform: the base model with the idle clip, the texture as WebP, meshopt), the kept clips as `clips/NAME.bin` and `clips.json`, and deletes the files of clips that are no longer kept. A clip file (`tools/clipcodec.mjs`) is the clip sampled 30 times a second: a quaternion per bone and frame as four 16-bit numbers, the hips' position as three, both run through the meshopt attribute coder that the page already carries for the model. The script poses the real skin with every clip to measure its ground curve and heading (`tools/tonakit.mjs`, the code the page uses for the live measurement) and checks the stored clip against the source (worst bone at the worst frame: 0.003 degrees).
 
-**Adding a clip.** Add it to the game's model and catalogue, give it a line in the `META` table at the top of `tools/split_model.mjs` (group, label, hint and the flags above; a gait needs `gait: 1`, a turn `turn: 1`), run the two commands, then the two tests. A clip without a line still ships, in a group called "More". If the idle changes, the placeholder picture `assets/img/tona-idle.webp` must be taken again: it is a 480 x 640 frame of the viewer with the idle held at `poster.time`.
+**Adding a clip back.** All 47 are in the game's model. Add the clip's name to the `META` table at the top of `tools/split_model.mjs` with its flags (`once`, `hold`, `head`, `low`, `then`, `fade`; `git log -p tools/split_model.mjs` has the flags of every clip that was removed), run the first command above, use the clip in `main.js` (`FIDGETS`, `HAPPY`, or a `t.play('name')`), add it to the two tests' lists if it is a new kind of pose, and run the tests. Clips that travel (`walk`, `stroll`...) or turn on the spot (`turn_left`...) also need the walking and turning code that was removed from `tools/site3d.src.js` with them (commit `0b651a1` has it). If the idle changes, take the placeholder again: a 480 x 640 frame of the viewer with motion paused (`canvas.toDataURL()` right after `__tona.tona.hero.step(0)`).
 
-### Tests
+## Tests
 
-Both are pasted into the console of the start page (or run through browser automation: `fetch('tools/tests/NAME.js').then((r) => r.text()).then(eval)`), resolve to a report and throw nothing: check `pass`.
+The first two are pasted into the console of the start page, with motion playing (or run through browser automation: `fetch('tools/tests/NAME.js').then((r) => r.text()).then(eval)`); they resolve to a report and throw nothing: check `pass`.
 
-- `tools/tests/head_stress.js` drives the head-follow of all three Tonas through every direction, flips, NaN, a resize, a long pause and clip switches (the floor poses, a turn on the spot, a walk and the dances included) and checks every frame: the offset stays inside its clamp, never jumps, returns to rest, and a held pose does not drift.
-- `tools/tests/clip_check.js` plays every clip in the catalogue from the idle at 30 frames a second, with the pointer target swinging from side to side, and on every frame reads the head's turn against the chest (limit 70 degrees plus the 4 of slack the limiter allows, and 2 for the spring), how far the head moved in the world since the last frame (no spin, no pop where clips meet), the lowest point of the skin above the stone (no more than 1.2% of her height below it, no floating unless the clip is a jump) and that she is over a stone. `over` lists the clips that exceed a limit. Last run: all 47 pass; worst head turn 74.3 degrees (`idle_sway` with the follow at full stretch), deepest point 0.4% of her height.
-- `python3 tools/contrast.py` (see Accessibility).
+- `tools/tests/head_stress.js` drives the head-follow through every direction, flips, NaN, a resize, a long pause and clip switches (sit, the floor poses, a hop, the dance) and checks every frame: the offset stays inside its clamp, never jumps, returns to rest, and a held pose does not drift. Last run: pass; 4126 frames, largest offset 59.0 degrees, sit drift 0.008 degrees.
+- `tools/tests/clip_check.js` plays every clip in the catalogue from the idle at 30 frames a second, with the pointer target swinging from side to side, and on every frame reads the head's turn against the chest (limit 70 degrees plus the 4 of slack the limiter allows and 2 for the spring), how far the head moved since the last frame (no spin, no pop where clips meet) and the lowest point of the skin above the stone (no more than 1.2% of her height below it, no floating unless the clip is a jump). Last run: all 21 pass; worst head turn 74.3 degrees (`idle_sway` with the follow at full stretch), deepest point 0.3% of her height.
+- `python3 tools/contrast.py` reads the colours from the pages' own CSS and checks every text and background pair (exit 1 on failure). Last run: the lowest is 6.9:1, ink on the darkest stop of the sky (AA needs 4.5:1).
 
 ## Accessibility
 
-- All text is one dark ink (`#2b2140`) on the sky or on a pale stone. `python3 tools/contrast.py` reads the skies from `main.js` and checks every sky, every cross-fade between any two skies and every stone tint (exit 1 on failure): body text never drops below 5.7:1 on the sky and 12:1 on stones (AA needs 4.5:1).
-- "Pause motion" in the header stops everything that moves by itself (Tona and her idle life, the cube, flying tiles, particles, the breathing placeholder, the sleeping z's). It starts paused when the system asks for reduced motion; tiles then change place without flying and Tona holds a pose. Nothing scroll-jacks.
-- The "Meet Tona" controls are tabs and buttons in the page's one ink on the sky or on white (the same pairs `contrast.py` checks: 5.7:1 or better on every sky, 12:1 on white; the selected tab and the pressed button are white on ink, 15:1), at least 44 px tall, with a visible focus ring. What Tona does by herself is never announced; what the visitor starts is.
-- Every board is a group of buttons: Tab to the board, arrow keys between slots, Enter or Space to pick up and put down, Escape to put back. "Show letters and numbers" labels every tile with its home so the board does not depend on colour vision. A finger taps (so the page can still be scrolled past a board); a mouse can also drag.
-- Works without JavaScript and without WebGL, in forced-colours mode, at 320 px wide and at 200% text size. Touch targets are at least 44 px.
+- All text on the start page is one dark ink (`#2b2140`) on the sky; the wordmark, the story and the footer never drop below 6.9:1.
+- One `h1` (the name), one `h2` (the story), `main` and `footer` landmarks, a skip link. Tona's canvas is decoration (`aria-hidden`); the picture under it carries the description.
+- "Pause motion", top right, stops everything that moves by itself. It starts paused when the system asks for reduced motion. Nothing scroll-jacks, nothing autoplays sound (there is none).
+- Works without JavaScript (the whole story, a still Tona) and without WebGL, in forced-colours mode, at 320 px wide and at 200% text size. Touch targets are at least 44 px; focus is always visible.
